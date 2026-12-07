@@ -1,1337 +1,305 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { jsPDF } from 'jspdf';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
-interface Verse {
-  number: number;
-  text: string;
-  selected: boolean;
+import { Livro, buscarCapitulo, buscarLivros } from './biblia';
+import { MODELOS, Modelo, modeloPorId } from './cartao/modelos';
+import { ModoVerso, POR_FOLHA, TipoPdf, gerarPdf } from './cartao/pdf';
+import { DadosCartao, carregarFontes, envolverSvg, frenteSvg, versoSvg } from './cartao/render';
+
+interface Verso {
+  numero: number;
+  texto: string;
+  selecionado: boolean;
 }
 
-interface BibleBook {
-  name: string;
-  code: string;
-}
+type Conjunto = 1 | 2 | 3 | 4;
 
-type BackMode =
-  | 'mirror-horizontal'
-  | 'mirror-vertical'
-  | 'rotate-180'
-  | 'same';
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho',
+  'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+const MAX_CARTOES = 300;
+const PREFS = 'recitativo:prefs';
+
+const EXEMPLO: DadosCartao = {
+  livro: 'Salmos', capitulo: 23, verso: 1,
+  texto: 'O SENHOR é o meu pastor: nada me faltará.',
+  data: '14 de dezembro de 2026', auxiliar: 'Maria', comum: '',
+};
 
 @Component({
   selector: 'app-root',
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './app.component.html',
-  styleUrl: './app.component.css'
+  styleUrl: './app.component.css',
 })
 export class AppComponent {
+  private readonly sanitizer = inject(DomSanitizer);
 
-  book = 'Salmos';
-  chapter = 23;
+  readonly modelos = MODELOS;
+  readonly porFolha = POR_FOLHA;
 
-  books = signal<BibleBook[]>([]);
+  // ---- passagem
+  livros = signal<Livro[]>([]);
+  codigoLivro = signal('');
+  capitulo = signal(23);
+  carregandoLivros = signal(false);
+  carregandoCapitulo = signal(false);
+  livroCarregado = signal('');
+  capituloCarregado = signal(0);
+  versos = signal<Verso[]>([]);
 
-  selectedBookCode = '';
+  // ---- recitativos
+  conjunto = signal<Conjunto>(2);
+  quantidade = signal(10);
+  versoUnico = signal<number | null>(null);
 
-  loadingBooks = signal(false);
-  loadingChapter = signal(false);
+  // ---- dados do cartão
+  data = signal('');
+  auxiliar = signal('');
+  comum = signal('');
 
-  recitativeDate = '';
-  assistant = '';
+  // ---- modelo e impressão
+  modeloId = signal('classico');
+  modoVerso = signal<ModoVerso>('mirror-horizontal');
+  lado = signal<'frente' | 'verso'>('frente');
+  indicePrevia = signal(0);
 
-  /*
-   * CONJUNTO
-   *
-   * 1 = mesmo versículo para todas as crianças
-   * 2, 3 e 4 = funcionamento normal
-   */
-  conjunto = 4;
+  fontesProntas = signal(false);
+  gerando = signal<TipoPdf | null>(null);
+  progresso = signal(0);
+  erro = signal('');
+  ajudaAberta = signal(false);
 
-  /*
-   * Quantidade de cartões que serão gerados
-   * quando o 1º conjunto estiver selecionado.
-   */
-  quantidadePrimeiroConjunto = 10;
+  // ------------------------------------------------------------ derivados
 
-  /*
-   * Versículo escolhido para ser repetido
-   * no 1º conjunto.
-   */
-  versoPrimeiroConjunto: number | null = null;
+  modelo = computed<Modelo>(() => modeloPorId(this.modeloId()));
 
-  backMode: BackMode = 'mirror-horizontal';
+  selecionados = computed(() => this.versos().filter((v) => v.selecionado));
 
-  verses = signal<Verse[]>([]);
-  error = signal('');
+  dataExtenso = computed(() => {
+    const v = this.data();
+    if (!v) return '';
+    const [ano, mes, dia] = v.split('-');
+    return `${Number(dia)} de ${MESES[Number(mes) - 1]} de ${ano}`;
+  });
 
-  selectedVerses = computed(() =>
-    this.verses().filter((verse) => verse.selected)
-  );
+  cartoes = computed<DadosCartao[]>(() => {
+    const base = {
+      livro: this.livroCarregado(),
+      capitulo: this.capituloCarregado(),
+      data: this.dataExtenso(),
+      auxiliar: this.auxiliar().trim(),
+      comum: this.comum().trim(),
+    };
+    if (this.conjunto() === 1) {
+      const v = this.versos().find((x) => x.numero === this.versoUnico());
+      if (!v) return [];
+      const qtd = Math.min(Math.max(1, Math.floor(this.quantidade() || 1)), MAX_CARTOES);
+      return Array.from({ length: qtd }, () => ({ ...base, verso: v.numero, texto: v.texto }));
+    }
+    return this.selecionados().map((v) => ({ ...base, verso: v.numero, texto: v.texto }));
+  });
+
+  folhas = computed(() => Math.ceil(this.cartoes().length / POR_FOLHA));
+
+  /** Cartões distintos para navegar na prévia (no 1º conjunto todos são iguais). */
+  cartoesPrevia = computed(() => (this.conjunto() === 1 ? this.cartoes().slice(0, 1) : this.cartoes()));
+
+  cartaoAtual = computed<DadosCartao>(() => {
+    const lista = this.cartoesPrevia();
+    if (!lista.length) {
+      return {
+        ...EXEMPLO,
+        livro: this.livroCarregado() || EXEMPLO.livro,
+        capitulo: this.capituloCarregado() || EXEMPLO.capitulo,
+        data: this.dataExtenso() || EXEMPLO.data,
+        auxiliar: this.auxiliar().trim() || EXEMPLO.auxiliar,
+        comum: this.comum().trim(),
+        verso: this.versos()[0]?.numero ?? EXEMPLO.verso,
+        texto: this.versos()[0]?.texto ?? EXEMPLO.texto,
+      };
+    }
+    return lista[Math.min(this.indicePrevia(), lista.length - 1)];
+  });
+
+  previa = computed<SafeHtml>(() => {
+    if (!this.fontesProntas()) return '';
+    const m = this.modelo();
+    const d = this.cartaoAtual();
+    const svg = this.lado() === 'frente' ? frenteSvg(m, d) : versoSvg(m, d);
+    return this.sanitizer.bypassSecurityTrustHtml(envolverSvg(svg, 'class="cartao-svg" role="img"'));
+  });
+
+  miniaturas = computed(() => {
+    if (!this.fontesProntas()) return [];
+    const d = this.cartaoAtual();
+    return MODELOS.map((m) => ({
+      modelo: m,
+      svg: this.sanitizer.bypassSecurityTrustHtml(envolverSvg(frenteSvg(m, d), 'aria-hidden="true"')),
+    }));
+  });
+
+  podeGerar = computed(() => this.cartoes().length > 0 && !this.gerando());
+
+  pendencias = computed(() => {
+    const p: string[] = [];
+    if (!this.versos().length) p.push('busque um capítulo');
+    else if (!this.cartoes().length) p.push(this.conjunto() === 1 ? 'escolha o versículo' : 'marque ao menos um versículo');
+    if (!this.data()) p.push('informe a data');
+    if (!this.auxiliar().trim()) p.push('informe a auxiliar');
+    return p;
+  });
 
   constructor() {
+    this.restaurarPreferencias();
+    carregarFontes().then(() => this.fontesProntas.set(true)).catch(() => this.fontesProntas.set(true));
     this.carregarLivros();
-  }
 
-  async carregarLivros(): Promise<void> {
-    this.loadingBooks.set(true);
-    this.error.set('');
-
-    try {
-      const response = await fetch(
-        'https://recitativo-ccb-api-novo.vercel.app/api/biblia?acao=livros'
-      );
-
-      if (!response.ok) {
-        throw new Error(`Erro HTTP: ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      this.books.set(data.livros ?? []);
-
-      if (this.books().length > 0) {
-
-        const salmos = this.books().find(
-          (item) => item.code === 'sal'
-        );
-
-        const initialBook =
-          salmos ?? this.books()[0];
-
-        this.book = initialBook.name;
-        this.selectedBookCode = initialBook.code;
-        this.chapter = 23;
-      }
-
-    } catch (error) {
-
-      console.error(
-        'Erro ao carregar livros:',
-        error
-      );
-
-      this.error.set(
-        'Não foi possível carregar a lista de livros.'
-      );
-
-    } finally {
-
-      this.loadingBooks.set(false);
-
-    }
-  }
-
-  async buscarCapitulo(): Promise<void> {
-    this.error.set('');
-
-    if (!this.selectedBookCode) {
-      this.error.set(
-        'Selecione um livro.'
-      );
-      return;
-    }
-
-    if (!this.chapter || this.chapter < 1) {
-      this.error.set(
-        'Informe um capítulo válido.'
-      );
-      return;
-    }
-
-    this.loadingChapter.set(true);
-
-    try {
-
-      const url =
-        `https://recitativo-ccb-api-novo.vercel.app/api/biblia` +
-        `?livro=${this.selectedBookCode}` +
-        `&capitulo=${this.chapter}`;
-
-      const response = await fetch(url);
-
-      if (!response.ok) {
-
-        if (response.status === 404) {
-          this.error.set(
-            'Capítulo não encontrado.'
-          );
-          return;
-        }
-
-        throw new Error(
-          `Erro HTTP: ${response.status}`
-        );
-      }
-
-      const data = await response.json();
-
-      if (
-        !data.versos ||
-        data.versos.length === 0
-      ) {
-
-        this.error.set(
-          'Nenhum versículo encontrado.'
-        );
-
-        return;
-      }
-
-      const versos: Verse[] =
-        data.versos.map(
-          (
-            verse: {
-              number: number | string;
-              text: string;
-            }
-          ) => ({
-            number: Number(verse.number),
-            text: verse.text,
-            selected: this.conjunto !== 1
-          })
-        );
-
-      const selectedBook =
-        this.books().find(
-          (item) =>
-            item.code ===
-            this.selectedBookCode
-        );
-
-      if (selectedBook) {
-        this.book = selectedBook.name;
-      }
-
-      /*
-       * No 1º conjunto escolhemos automaticamente
-       * o primeiro versículo inicialmente.
-       */
-      if (
-        this.conjunto === 1 &&
-        versos.length > 0
-      ) {
-
-        this.versoPrimeiroConjunto =
-          versos[0].number;
-
-        versos[0].selected = true;
-      }
-
-      this.verses.set(versos);
-
-    } catch (error) {
-
-      console.error(
-        'Erro ao buscar capítulo:',
-        error
-      );
-
-      this.error.set(
-        'Não foi possível buscar este capítulo.'
-      );
-
-    } finally {
-
-      this.loadingChapter.set(false);
-
-    }
-  }
-
-  /*
-   * Chamado quando o usuário muda
-   * o conjunto na interface.
-   */
-  alterarConjunto(): void {
-    this.error.set('');
-
-    /*
-     * Se ainda não carregou capítulo,
-     * apenas guardamos a opção.
-     */
-    if (this.verses().length === 0) {
-      this.versoPrimeiroConjunto = null;
-      return;
-    }
-
-    if (this.conjunto === 1) {
-
-      const primeiroVerso =
-        this.verses()[0];
-
-      this.versoPrimeiroConjunto =
-        primeiroVerso?.number ?? null;
-
-      /*
-       * Somente um versículo pode ficar
-       * selecionado no 1º conjunto.
-       */
-      this.verses.update((items) =>
-        items.map((item) => ({
-          ...item,
-          selected:
-            item.number ===
-            this.versoPrimeiroConjunto
-        }))
-      );
-
-    } else {
-
-      /*
-       * Voltando para 2º, 3º ou 4º,
-       * todos ficam selecionados novamente.
-       */
-      this.versoPrimeiroConjunto = null;
-
-      this.verses.update((items) =>
-        items.map((item) => ({
-          ...item,
-          selected: true
-        }))
-      );
-    }
-  }
-
-  toggleVerse(number: number): void {
-
-    /*
-     * No 1º conjunto, clicar em outro verso
-     * troca a seleção. Nunca permite vários.
-     */
-    if (this.conjunto === 1) {
-
-      this.versoPrimeiroConjunto =
-        number;
-
-      this.verses.update((items) =>
-        items.map((item) => ({
-          ...item,
-          selected:
-            item.number === number
-        }))
-      );
-
-      return;
-    }
-
-    /*
-     * Outros conjuntos:
-     * comportamento normal.
-     */
-    this.verses.update((items) =>
-      items.map((item) =>
-        item.number === number
-          ? {
-              ...item,
-              selected:
-                !item.selected
-            }
-          : item
-      )
-    );
-  }
-
-  selectAll(value: boolean): void {
-
-    /*
-     * No primeiro conjunto não faz sentido
-     * marcar todos.
-     */
-    if (this.conjunto === 1) {
-
-      if (!value) {
-
-        this.versoPrimeiroConjunto =
-          null;
-
-        this.verses.update((items) =>
-          items.map((item) => ({
-            ...item,
-            selected: false
-          }))
-        );
-
-        return;
-      }
-
-      const primeiro =
-        this.verses()[0];
-
-      if (!primeiro) {
-        return;
-      }
-
-      this.versoPrimeiroConjunto =
-        primeiro.number;
-
-      this.verses.update((items) =>
-        items.map((item) => ({
-          ...item,
-          selected:
-            item.number ===
-            primeiro.number
-        }))
-      );
-
-      return;
-    }
-
-    this.verses.update((items) =>
-      items.map((item) => ({
-        ...item,
-        selected: value
-      }))
-    );
-  }
-
-  updateVerseText(
-    number: number,
-    text: string
-  ): void {
-
-    this.verses.update((items) =>
-      items.map((item) =>
-        item.number === number
-          ? {
-              ...item,
-              text
-            }
-          : item
-      )
-    );
-  }
-
-  /*
-   * Lista real de cartões que serão
-   * enviados para o PDF.
-   *
-   * Nos outros conjuntos:
-   * um cartão por versículo selecionado.
-   *
-   * No primeiro:
-   * repete o mesmo versículo várias vezes.
-   */
-  private versesForPdf(): Verse[] {
-
-    if (this.conjunto !== 1) {
-      return this.selectedVerses();
-    }
-
-    if (
-      this.versoPrimeiroConjunto === null ||
-      this.quantidadePrimeiroConjunto < 1
-    ) {
-      return [];
-    }
-
-    const verse =
-      this.verses().find(
-        (item) =>
-          item.number ===
-          this.versoPrimeiroConjunto
-      );
-
-    if (!verse) {
-      return [];
-    }
-
-    return Array.from(
-      {
-        length:
-          this.quantidadePrimeiroConjunto
-      },
-      () => ({
-        ...verse,
-        selected: true
-      })
-    );
-  }
-
-  generateFrontPdf(): void {
-
-    if (!this.validate()) {
-      return;
-    }
-
-    const pdf =
-      this.createPdf();
-
-    this.drawPages(
-      pdf,
-      'front'
-    );
-
-    pdf.save(
-      this.fileName('frentes')
-    );
-  }
-
-  generateBackPdf(): void {
-
-    if (!this.validate()) {
-      return;
-    }
-
-    const pdf =
-      this.createPdf();
-
-    this.drawPages(
-      pdf,
-      'back'
-    );
-
-    pdf.save(
-      this.fileName('versos')
-    );
-  }
-
-  generateCompletePdf(): void {
-
-    if (!this.validate()) {
-      return;
-    }
-
-    const pdf =
-      this.createPdf();
-
-    this.drawPages(
-      pdf,
-      'front'
-    );
-
-    pdf.addPage();
-
-    this.drawPages(
-      pdf,
-      'back',
-      false
-    );
-
-    pdf.save(
-      this.fileName('completo')
-    );
-  }
-
-  private validate(): boolean {
-
-    this.error.set('');
-
-    if (
-      !this.book.trim() ||
-      !this.chapter ||
-      !this.recitativeDate ||
-      !this.assistant.trim()
-    ) {
-
-      this.error.set(
-        'Preencha livro, capítulo, data e auxiliar.'
-      );
-
-      return false;
-    }
-
-    /*
-     * Validação específica do 1º conjunto.
-     */
-    if (this.conjunto === 1) {
-
-      if (
-        this.versoPrimeiroConjunto === null
-      ) {
-
-        this.error.set(
-          'Escolha o versículo do 1º conjunto.'
-        );
-
-        return false;
-      }
-
-      if (
-        !this.quantidadePrimeiroConjunto ||
-        this.quantidadePrimeiroConjunto < 1
-      ) {
-
-        this.error.set(
-          'Informe quantos cartões devem ser gerados para o 1º conjunto.'
-        );
-
-        return false;
-      }
-
-      return true;
-    }
-
-    /*
-     * Validação normal dos demais conjuntos.
-     */
-    if (
-      this.selectedVerses().length === 0
-    ) {
-
-      this.error.set(
-        'Selecione pelo menos um versículo.'
-      );
-
-      return false;
-    }
-
-    return true;
-  }
-
-  private createPdf(): jsPDF {
-
-    return new jsPDF({
-      orientation: 'portrait',
-      unit: 'mm',
-      format: 'a4'
+    effect(() => {
+      const prefs = {
+        auxiliar: this.auxiliar(), comum: this.comum(), modelo: this.modeloId(), modo: this.modoVerso(),
+      };
+      localStorage.setItem(PREFS, JSON.stringify(prefs));
     });
   }
 
-  private drawPages(
-    pdf: jsPDF,
-    side: 'front' | 'back',
-    keepFirstPage = true
-  ): void {
+  private restaurarPreferencias(): void {
+    try {
+      const p = JSON.parse(localStorage.getItem(PREFS) ?? '{}');
+      if (typeof p.auxiliar === 'string') this.auxiliar.set(p.auxiliar);
+      if (typeof p.comum === 'string') this.comum.set(p.comum);
+      if (typeof p.modelo === 'string') this.modeloId.set(modeloPorId(p.modelo).id);
+      if (['mirror-horizontal', 'mirror-vertical', 'rotate-180', 'same'].includes(p.modo)) this.modoVerso.set(p.modo);
+    } catch { /* preferências inválidas: ignora */ }
+  }
 
-    /*
-     * IMPORTANTE:
-     * Agora usamos versesForPdf().
-     *
-     * É ela que faz o 1º conjunto
-     * repetir o cartão.
-     */
-    const items =
-      this.versesForPdf();
+  // ------------------------------------------------------------- passagem
 
-    const perPage = 10;
-
-    const totalPages =
-      Math.ceil(
-        items.length /
-        perPage
-      );
-
-    for (
-      let pageIndex = 0;
-      pageIndex < totalPages;
-      pageIndex++
-    ) {
-
-      if (
-        pageIndex > 0 ||
-        !keepFirstPage
-      ) {
-
-        pdf.addPage();
-      }
-
-      const pageItems =
-        items.slice(
-          pageIndex * perPage,
-          pageIndex * perPage + perPage
-        );
-
-      pageItems.forEach(
-        (verse, index) => {
-
-          const position =
-            side === 'back'
-              ? this.mapBackPosition(index)
-              : index;
-
-          const { x, y } =
-            this.positionFor(position);
-
-          if (
-            side === 'front'
-          ) {
-
-            this.drawFront(
-              pdf,
-              x,
-              y,
-              verse
-            );
-
-          } else {
-
-            this.drawBack(
-              pdf,
-              x,
-              y,
-              verse
-            );
-          }
-        }
-      );
+  async carregarLivros(): Promise<void> {
+    this.carregandoLivros.set(true);
+    try {
+      const livros = await buscarLivros();
+      this.livros.set(livros);
+      const inicial = livros.find((l) => l.code === 'sal') ?? livros[0];
+      if (inicial) this.codigoLivro.set(inicial.code);
+    } catch {
+      this.erro.set('Não foi possível carregar a lista de livros. Verifique sua conexão e recarregue a página.');
+    } finally {
+      this.carregandoLivros.set(false);
     }
   }
 
-  private positionFor(
-    index: number
-  ): {
-    x: number;
-    y: number;
-  } {
-
-    const cardWidth = 105;
-    const cardHeight = 59.4;
-
-    const column =
-      index % 2;
-
-    const row =
-      Math.floor(
-        index / 2
-      );
-
-    return {
-      x:
-        column *
-        cardWidth,
-
-      y:
-        row *
-        cardHeight
-    };
+  mudarCapitulo(delta: number): void {
+    this.capitulo.set(Math.max(1, (Number(this.capitulo()) || 1) + delta));
   }
 
-  private mapBackPosition(
-    index: number
-  ): number {
+  async buscar(): Promise<void> {
+    this.erro.set('');
+    const cap = Math.floor(Number(this.capitulo()));
+    if (!this.codigoLivro()) return this.erro.set('Selecione um livro.');
+    if (!cap || cap < 1) return this.erro.set('Informe um capítulo válido.');
 
-    const row =
-      Math.floor(
-        index / 2
-      );
-
-    const column =
-      index % 2;
-
-    switch (
-      this.backMode
-    ) {
-
-      case 'mirror-horizontal':
-
-        return (
-          row * 2 +
-          (1 - column)
-        );
-
-      case 'mirror-vertical':
-
-        return (
-          (4 - row) * 2 +
-          column
-        );
-
-      case 'rotate-180':
-
-        return (
-          (4 - row) * 2 +
-          (1 - column)
-        );
-
-      case 'same':
-
-        return index;
+    this.carregandoCapitulo.set(true);
+    try {
+      const versos = await buscarCapitulo(this.codigoLivro(), cap);
+      if (!versos.length) throw Object.assign(new Error(), { status: 404 });
+      const livro = this.livros().find((l) => l.code === this.codigoLivro());
+      this.livroCarregado.set(livro?.name ?? this.codigoLivro());
+      this.capituloCarregado.set(cap);
+      this.versos.set(versos.map((v) => ({ numero: v.number, texto: v.text, selecionado: true })));
+      this.versoUnico.set(versos[0].number);
+      this.indicePrevia.set(0);
+    } catch (e) {
+      const status = (e as { status?: number }).status;
+      this.erro.set(status === 404
+        ? 'Esse capítulo não existe neste livro.'
+        : 'Não foi possível buscar o capítulo. Tente novamente em instantes.');
+    } finally {
+      this.carregandoCapitulo.set(false);
     }
   }
 
-  private drawFront(
-    pdf: jsPDF,
-    x: number,
-    y: number,
-    verse: Verse
-  ): void {
-
-    const width = 105;
-    const height = 59.4;
-
-    // ==========================
-    // LINHAS DE DIVISÃO / CORTE
-    // ==========================
-
-    pdf.setDrawColor(
-      210,
-      210,
-      210
-    );
-
-    pdf.setLineWidth(
-      0.3
-    );
-
-    pdf.line(
-      x + width,
-      y,
-      x + width,
-      y + height
-    );
-
-    pdf.line(
-      x,
-      y + height,
-      x + width,
-      y + height
-    );
-
-    // ==========================
-    // TÍTULO
-    // ==========================
-
-    pdf.setTextColor(
-      20,
-      20,
-      20
-    );
-
-    pdf.setFont(
-      'helvetica',
-      'bold'
-    );
-
-    pdf.setFontSize(
-      10.5
-    );
-
-    pdf.text(
-      'CONGREGAÇÃO CRISTÃ NO BRASIL',
-      x + width / 2,
-      y + 7,
-      {
-        align: 'center'
-      }
-    );
-
-    const left =
-      x + 3;
-
-    const right =
-      x + width - 4;
-
-    // Tamanho padrão
-    pdf.setFont(
-      'helvetica',
-      'normal'
-    );
-
-    pdf.setFontSize(
-      9.2
-    );
-
-    // ==========================
-    // NOME
-    // ==========================
-
-    pdf.text(
-      'NOME:',
-      left,
-      y + 15
-    );
-
-    pdf.line(
-      left + 13,
-      y + 15.7,
-      right,
-      y + 15.7
-    );
-
-    // ==========================
-    // LIVRO
-    // ==========================
-
-    pdf.text(
-      'LIVRO:',
-      left,
-      y + 22
-    );
-
-    pdf.line(
-      left + 13,
-      y + 22.7,
-      right,
-      y + 22.7
-    );
-
-    pdf.setFont(
-      'helvetica',
-      'bold'
-    );
-
-    pdf.setFontSize(
-      10.7
-    );
-
-    pdf.text(
-      this.book,
-      left + 15,
-      y + 22
-    );
-
-    // ==========================
-    // CAPÍTULO
-    // ==========================
-
-    pdf.setFont(
-      'helvetica',
-      'normal'
-    );
-
-    pdf.setFontSize(
-      9.2
-    );
-
-    pdf.text(
-      'CAPÍTULO:',
-      left,
-      y + 29
-    );
-
-    pdf.line(
-      left + 20,
-      y + 29.7,
-      left + 35,
-      y + 29.7
-    );
-
-    pdf.setFont(
-      'helvetica',
-      'bold'
-    );
-
-    pdf.setFontSize(
-      10.7
-    );
-
-    pdf.text(
-      String(
-        this.chapter
-      ),
-      left + 23,
-      y + 29
-    );
-
-    // ==========================
-    // VERSOS
-    // ==========================
-
-    pdf.setFont(
-      'helvetica',
-      'normal'
-    );
-
-    pdf.setFontSize(
-      9.2
-    );
-
-    pdf.text(
-      'VERSOS:',
-      left + 37,
-      y + 29
-    );
-
-    pdf.line(
-      left + 53,
-      y + 29.7,
-      left + 68,
-      y + 29.7
-    );
-
-    pdf.setFont(
-      'helvetica',
-      'bold'
-    );
-
-    pdf.setFontSize(
-      10.7
-    );
-
-    pdf.text(
-      String(
-        verse.number
-      ),
-      left + 56,
-      y + 29
-    );
-
-    // ==========================
-    // AO
-    // ==========================
-
-    pdf.setFont(
-      'helvetica',
-      'normal'
-    );
-
-    pdf.setFontSize(
-      9.2
-    );
-
-    pdf.text(
-      'AO',
-      left + 70,
-      y + 29
-    );
-
-    pdf.line(
-      left + 77,
-      y + 29.7,
-      right,
-      y + 29.7
-    );
-
-    pdf.setFont(
-      'helvetica',
-      'bold'
-    );
-
-    pdf.setFontSize(
-      10.7
-    );
-
-    pdf.text(
-      String(
-        verse.number
-      ),
-      left + 80,
-      y + 29
-    );
-
-    // ==========================
-    // APÓS
-    // ==========================
-
-    pdf.setFont(
-      'helvetica',
-      'normal'
-    );
-
-    pdf.setFontSize(
-      9.2
-    );
-
-    pdf.text(
-      'APÓS:',
-      left,
-      y + 36
-    );
-
-    pdf.line(
-      left + 13,
-      y + 36.7,
-      right,
-      y + 36.7
-    );
-
-    // ==========================
-    // DATA
-    // ==========================
-
-    pdf.setFont(
-      'helvetica',
-      'normal'
-    );
-
-    pdf.setFontSize(
-      9.2
-    );
-
-    pdf.text(
-      'RECITATIVO PARA O DIA:',
-      left,
-      y + 43
-    );
-
-    pdf.line(
-      left + 46,
-      y + 43.7,
-      right,
-      y + 43.7
-    );
-
-    pdf.setFont(
-      'helvetica',
-      'bold'
-    );
-
-    pdf.setFontSize(
-      10.3
-    );
-
-    pdf.text(
-      this.formatDate(
-        this.recitativeDate
-      ),
-      left + 48,
-      y + 43
-    );
-
-    // ==========================
-    // AUXILIAR
-    // ==========================
-
-    pdf.setFont(
-      'helvetica',
-      'normal'
-    );
-
-    pdf.setFontSize(
-      9.2
-    );
-
-    pdf.text(
-      'AUXILIAR:',
-      left,
-      y + 50
-    );
-
-    pdf.line(
-      left + 19,
-      y + 50.7,
-      right,
-      y + 50.7
-    );
-
-    pdf.setFont(
-      'helvetica',
-      'bold'
-    );
-
-    pdf.setFontSize(
-      10.7
-    );
-
-    pdf.text(
-      this.assistant,
-      left + 21,
-      y + 50
-    );
+  // ----------------------------------------------------------- recitativos
+
+  escolherConjunto(c: Conjunto): void {
+    this.conjunto.set(c);
+    this.indicePrevia.set(0);
   }
 
-  private drawBack(
-    pdf: jsPDF,
-    x: number,
-    y: number,
-    verse: Verse
-  ): void {
-
-    const width = 105;
-    const height = 59.4;
-
-    // ==========================
-    // LINHAS DE DIVISÃO / CORTE
-    // ==========================
-
-    pdf.setDrawColor(
-      210,
-      210,
-      210
-    );
-
-    pdf.setLineWidth(
-      0.3
-    );
-
-    pdf.line(
-      x + width,
-      y,
-      x + width,
-      y + height
-    );
-
-    pdf.line(
-      x,
-      y + height,
-      x + width,
-      y + height
-    );
-
-    // ==========================
-    // REFERÊNCIA
-    // ==========================
-
-    pdf.setTextColor(
-      20,
-      20,
-      20
-    );
-
-    pdf.setFont(
-      'helvetica',
-      'bold'
-    );
-
-    pdf.setFontSize(
-      11
-    );
-
-    pdf.text(
-      `${this.book.toUpperCase()} ${this.chapter}:${verse.number}`,
-      x + width / 2,
-      y + 8,
-      {
-        align: 'center'
-      }
-    );
-
-    // ==========================
-    // TEXTO DO VERSÍCULO
-    // ==========================
-
-    pdf.setFont(
-      'times',
-      'normal'
-    );
-
-    pdf.setTextColor(
-      20,
-      20,
-      20
-    );
-
-    const availableWidth =
-      width - 14;
-
-    const fontSize =
-      verse.text.length > 400
-        ? 8
-        : verse.text.length > 320
-          ? 9
-          : verse.text.length > 250
-            ? 10
-            : verse.text.length > 180
-              ? 11
-              : verse.text.length > 120
-                ? 12
-                : verse.text.length > 70
-                  ? 13
-                  : 14;
-
-    pdf.setFontSize(
-      fontSize
-    );
-
-    const lines =
-      pdf.splitTextToSize(
-        verse.text,
-        availableWidth
-      ) as string[];
-
-    const lineHeight =
-      fontSize *
-      0.42;
-
-    const blockHeight =
-      lines.length *
-      lineHeight;
-
-    const contentTop =
-      y + 14;
-
-    const contentBottom =
-      y + height - 5;
-
-    const availableHeight =
-      contentBottom -
-      contentTop;
-
-    let startY =
-      contentTop +
-      (
-        availableHeight -
-        blockHeight
-      ) / 2;
-
-    if (
-      startY <
-      contentTop
-    ) {
-
-      startY =
-        contentTop;
+  alternar(numero: number): void {
+    if (this.conjunto() === 1) {
+      this.versoUnico.set(numero);
+      return;
     }
-
-    pdf.text(
-      lines,
-      x + width / 2,
-      startY,
-      {
-        align: 'center',
-        lineHeightFactor: 1.25,
-        maxWidth: availableWidth
-      }
-    );
+    this.versos.update((lista) => lista.map((v) => (v.numero === numero ? { ...v, selecionado: !v.selecionado } : v)));
+    this.indicePrevia.set(0);
   }
 
-  private formatDate(
-    value: string
-  ): string {
+  marcarTodos(valor: boolean): void {
+    this.versos.update((lista) => lista.map((v) => ({ ...v, selecionado: valor })));
+    this.indicePrevia.set(0);
+  }
 
-    if (!value) {
-      return '';
+  editarTexto(numero: number, texto: string): void {
+    this.versos.update((lista) => lista.map((v) => (v.numero === numero ? { ...v, texto } : v)));
+  }
+
+  mudarQuantidade(delta: number): void {
+    this.quantidade.set(Math.min(MAX_CARTOES, Math.max(1, (Number(this.quantidade()) || 1) + delta)));
+  }
+
+  focarVerso(numero: number): void {
+    const i = this.cartoesPrevia().findIndex((c) => c.verso === numero);
+    if (i >= 0) this.indicePrevia.set(i);
+  }
+
+  // --------------------------------------------------------------- prévia
+
+  navegar(delta: number): void {
+    const total = this.cartoesPrevia().length;
+    if (!total) return;
+    this.indicePrevia.set((this.indicePrevia() + delta + total) % total);
+  }
+
+  // -------------------------------------------------------------------- PDF
+
+  async baixar(tipo: TipoPdf): Promise<void> {
+    this.erro.set('');
+    const faltando = this.pendencias();
+    if (faltando.length) {
+      this.erro.set(`Antes de gerar: ${faltando.join(', ')}.`);
+      return;
     }
-
-    const [
-      year,
-      month,
-      day
-    ] =
-      value.split('-');
-
-    const meses = [
-      'janeiro',
-      'fevereiro',
-      'março',
-      'abril',
-      'maio',
-      'junho',
-      'julho',
-      'agosto',
-      'setembro',
-      'outubro',
-      'novembro',
-      'dezembro'
-    ];
-
-    const nomeMes =
-      meses[
-        Number(month) - 1
-      ];
-
-    return (
-      `${Number(day)} de ` +
-      `${nomeMes} de ` +
-      `${year}`
-    );
+    this.gerando.set(tipo);
+    this.progresso.set(0);
+    try {
+      await carregarFontes();
+      const blob = await gerarPdf(this.cartoes(), this.modelo(), tipo, this.modoVerso(),
+        (feito, total) => this.progresso.set(Math.round((feito / total) * 100)));
+      this.salvar(blob, this.nomeArquivo(tipo));
+    } catch (e) {
+      console.error(e);
+      this.erro.set('Não foi possível gerar o PDF. Tente novamente.');
+    } finally {
+      this.gerando.set(null);
+    }
   }
 
-  private fileName(
-    suffix: string
-  ): string {
+  private salvar(blob: Blob, nome: string): void {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nome;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  }
 
-    const safeBook =
-      this.book
-        .trim()
-        .toLowerCase()
-        .replace(
-          /[^a-z0-9áàâãéèêíïóôõöúçñ]+/gi,
-          '-'
-        );
-
-    const conjuntoSuffix =
-      this.conjunto === 1
-        ? '-1-conjunto'
-        : '';
-
-    return (
-      `recitativo-${safeBook}-` +
-      `${this.chapter}` +
-      `${conjuntoSuffix}-` +
-      `${suffix}.pdf`
-    );
+  private nomeArquivo(tipo: TipoPdf): string {
+    const livro = this.livroCarregado().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-');
+    const conj = this.conjunto() === 1 ? '-1o-conjunto' : '';
+    return `recitativo-${livro}-${this.capituloCarregado()}${conj}-${tipo}.pdf`;
   }
 }

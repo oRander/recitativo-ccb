@@ -1,531 +1,261 @@
-<header class="hero">
-  <div>
-    <span class="eyebrow">GERADOR DE CARTÕES</span>
-
-    <h1>Recitativo</h1>
-
-    <p>
-      Separe os versículos e gere as frentes e os versos prontos para impressão manual.
-    </p>
+<header class="topo">
+  <div class="topo-in">
+    <div class="marca">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="7" width="26" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 13h10M8 17h16M8 21h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <div>
+        <strong>Recitativo</strong>
+        <span>Cartões prontos para imprimir</span>
+      </div>
+    </div>
+    <button class="link" type="button" (click)="ajudaAberta.set(!ajudaAberta())">Como imprimir</button>
   </div>
-
-  <div class="hero-mark">✦</div>
 </header>
 
-<main class="layout">
-
-  <!-- ========================= -->
-  <!-- 01 - DADOS DO RECITATIVO -->
-  <!-- ========================= -->
-
-  <section class="panel form-panel">
-
-    <div class="section-title">
-      <span>01</span>
-
+@if (ajudaAberta()) {
+  <section class="ajuda">
+    <div class="ajuda-in">
       <div>
-        <h2>Dados do recitativo</h2>
-
-        <p>
-          Preencha os dados que aparecerão em todos os cartões.
-        </p>
+        <h3>Impressora com frente e verso automático</h3>
+        <p>Baixe o <b>PDF completo</b> e imprima em frente e verso virando pela borda longa. As páginas já estão intercaladas.</p>
       </div>
+      <div>
+        <h3>Impressora sem frente e verso</h3>
+        <p>Imprima o arquivo <b>Só frentes</b>, coloque as folhas de volta na bandeja e imprima <b>Só versos</b>. Teste primeiro com uma folha; se o verso não cair atrás da frente certa, troque a opção <b>Ao virar a folha</b>.</p>
+      </div>
+      <div>
+        <h3>Recorte</h3>
+        <p>São 10 cartões de 105 × 59,4 mm por folha A4. As linhas tracejadas marcam onde cortar.</p>
+      </div>
+      <button class="fechar" type="button" aria-label="Fechar" (click)="ajudaAberta.set(false)">×</button>
     </div>
-
-    <div class="grid">
-
-      <!-- LIVRO -->
-
-      <label>
-        <span>Livro</span>
-
-        <select
-          [(ngModel)]="selectedBookCode"
-          [disabled]="loadingBooks()"
-        >
-          <option
-            *ngFor="let item of books()"
-            [value]="item.code"
-          >
-            {{ item.name }}
-          </option>
-        </select>
-      </label>
-
-
-      <!-- CAPÍTULO -->
-
-      <label>
-        <span>Capítulo</span>
-
-        <input
-          type="number"
-          min="1"
-          [(ngModel)]="chapter"
-        >
-      </label>
-
-
-      <!-- CONJUNTO -->
-
-      <label>
-        <span>Conjunto</span>
-
-        <select
-          [(ngModel)]="conjunto"
-          (ngModelChange)="alterarConjunto()"
-        >
-          <option [ngValue]="1">
-            1º conjunto — mesmo verso para todos
-          </option>
-
-          <option [ngValue]="2">
-            2º conjunto
-          </option>
-
-          <option [ngValue]="3">
-            3º conjunto
-          </option>
-
-          <option [ngValue]="4">
-            4º conjunto
-          </option>
-        </select>
-      </label>
-
-
-      <!-- DATA -->
-
-      <label>
-        <span>Data do recitativo</span>
-
-        <input
-          type="date"
-          [(ngModel)]="recitativeDate"
-        >
-      </label>
-
-
-      <!-- AUXILIAR -->
-
-      <label>
-        <span>Auxiliar</span>
-
-        <input
-          [(ngModel)]="assistant"
-          placeholder="Nome da auxiliar"
-        >
-      </label>
-
-    </div>
-
-
-    <!-- BUSCAR -->
-
-    <button
-      class="primary"
-      type="button"
-      (click)="buscarCapitulo()"
-      [disabled]="loadingChapter() || loadingBooks()"
-    >
-      {{ loadingChapter() ? 'Buscando...' : 'Buscar capítulo' }}
-    </button>
-
   </section>
+}
 
+<main class="pagina">
+  <div class="coluna">
 
-  <!-- ================================= -->
-  <!-- CONFIGURAÇÃO DO PRIMEIRO CONJUNTO -->
-  <!-- ================================= -->
+    <!-- 1. Passagem -->
+    <section class="bloco">
+      <header class="bloco-topo">
+        <span class="passo">1</span>
+        <div>
+          <h2>Passagem</h2>
+          <p>Escolha o livro e o capítulo que as crianças vão recitar.</p>
+        </div>
+      </header>
 
-  <section
-    class="panel"
-    *ngIf="conjunto === 1 && verses().length"
-  >
-
-    <div class="section-title">
-      <span>✦</span>
-
-      <div>
-        <h2>1º conjunto</h2>
-
-        <p>
-          Escolha o versículo que será usado para todas as crianças
-          e informe quantos cartões deseja imprimir.
-        </p>
-      </div>
-    </div>
-
-    <div class="grid">
-
-      <!-- VERSÍCULO -->
-
-      <label>
-        <span>Versículo para repetir</span>
-
-        <select
-          [(ngModel)]="versoPrimeiroConjunto"
-          (ngModelChange)="toggleVerse($event)"
-        >
-          <option
-            *ngFor="let verse of verses()"
-            [ngValue]="verse.number"
-          >
-            Versículo {{ verse.number }}
-          </option>
-        </select>
-      </label>
-
-
-      <!-- QUANTIDADE -->
-
-      <label>
-        <span>Quantidade de cartões</span>
-
-        <input
-          type="number"
-          min="1"
-          [(ngModel)]="quantidadePrimeiroConjunto"
-        >
-      </label>
-
-    </div>
-
-    <div class="tip">
-
-      <strong>
-        Mesmo versículo para todos
-      </strong>
-
-      <p>
-        O cartão do versículo escolhido será repetido
-        {{ quantidadePrimeiroConjunto || 0 }}
-        vez(es) no PDF.
-      </p>
-
-    </div>
-
-  </section>
-
-
-  <!-- ================= -->
-  <!-- 02 - CONFERÊNCIA -->
-  <!-- ================= -->
-
-  <section class="panel">
-
-    <div class="section-title">
-      <span>02</span>
-
-      <div>
-
-        <h2>Conferência</h2>
-
-        <p *ngIf="conjunto !== 1">
-          Selecione os versículos e corrija o texto antes de gerar.
-        </p>
-
-        <p *ngIf="conjunto === 1">
-          Confira o versículo escolhido e corrija o texto antes de gerar.
-        </p>
-
-      </div>
-    </div>
-
-
-    <!-- ============================== -->
-    <!-- TOOLBAR DOS OUTROS CONJUNTOS -->
-    <!-- ============================== -->
-
-    <div
-      class="toolbar"
-      *ngIf="verses().length && conjunto !== 1"
-    >
-
-      <strong>
-        {{ selectedVerses().length }}
-        de
-        {{ verses().length }}
-        selecionados
-      </strong>
-
-      <div>
-
-        <button
-          class="ghost"
-          type="button"
-          (click)="selectAll(true)"
-        >
-          Marcar todos
-        </button>
-
-        <button
-          class="ghost"
-          type="button"
-          (click)="selectAll(false)"
-        >
-          Desmarcar
-        </button>
-
-      </div>
-
-    </div>
-
-
-    <!-- =========================== -->
-    <!-- TOOLBAR DO PRIMEIRO CONJUNTO -->
-    <!-- =========================== -->
-
-    <div
-      class="toolbar"
-      *ngIf="verses().length && conjunto === 1"
-    >
-
-      <strong *ngIf="versoPrimeiroConjunto !== null">
-        Versículo {{ versoPrimeiroConjunto }} selecionado
-      </strong>
-
-      <strong *ngIf="versoPrimeiroConjunto === null">
-        Nenhum versículo selecionado
-      </strong>
-
-      <div>
-        {{ quantidadePrimeiroConjunto || 0 }}
-        cartão(ões)
-      </div>
-
-    </div>
-
-
-    <!-- ================================== -->
-    <!-- LISTA - OUTROS CONJUNTOS -->
-    <!-- ================================== -->
-
-    <div
-      class="verse-list"
-      *ngIf="
-        verses().length &&
-        conjunto !== 1
-      "
-    >
-
-      <article
-        class="verse-item"
-        *ngFor="let verse of verses()"
-        [class.disabled]="!verse.selected"
-      >
-
-        <label class="check">
-
-          <input
-            type="checkbox"
-            [checked]="verse.selected"
-            (change)="toggleVerse(verse.number)"
-          >
-
-          <span>
-            {{ verse.number }}
-          </span>
-
+      <div class="linha-busca">
+        <label class="campo livro">
+          <span>Livro</span>
+          <select [ngModel]="codigoLivro()" (ngModelChange)="codigoLivro.set($event)" [disabled]="carregandoLivros()">
+            @if (carregandoLivros()) { <option value="">Carregando…</option> }
+            @for (l of livros(); track l.code) {
+              <option [value]="l.code">{{ l.name }}</option>
+            }
+          </select>
         </label>
 
-        <textarea
-          rows="3"
-          [ngModel]="verse.text"
-          (ngModelChange)="updateVerseText(verse.number, $event)"
-        ></textarea>
-
-      </article>
-
-    </div>
-
-
-    <!-- ================================== -->
-    <!-- LISTA - PRIMEIRO CONJUNTO -->
-    <!-- ================================== -->
-
-    <div
-      class="verse-list"
-      *ngIf="
-        verses().length &&
-        conjunto === 1
-      "
-    >
-
-      <article
-        class="verse-item"
-        *ngFor="let verse of verses()"
-        [class.disabled]="!verse.selected"
-      >
-
-        <label class="check">
-
-          <!--
-            RADIO no primeiro conjunto:
-            visualmente deixa claro que
-            somente UM versículo pode ser escolhido.
-          -->
-
-          <input
-            type="radio"
-            name="versoPrimeiroConjunto"
-            [checked]="verse.number === versoPrimeiroConjunto"
-            (change)="toggleVerse(verse.number)"
-          >
-
-          <span>
-            {{ verse.number }}
-          </span>
-
+        <label class="campo">
+          <span>Capítulo</span>
+          <div class="stepper">
+            <button type="button" aria-label="Capítulo anterior" (click)="mudarCapitulo(-1)">−</button>
+            <input type="number" min="1" inputmode="numeric" [ngModel]="capitulo()" (ngModelChange)="capitulo.set($event)" (keydown.enter)="buscar()">
+            <button type="button" aria-label="Próximo capítulo" (click)="mudarCapitulo(1)">+</button>
+          </div>
         </label>
 
-        <textarea
-          rows="3"
-          [ngModel]="verse.text"
-          (ngModelChange)="updateVerseText(verse.number, $event)"
-        ></textarea>
+        <button class="btn primario" type="button" (click)="buscar()" [disabled]="carregandoCapitulo() || carregandoLivros()">
+          @if (carregandoCapitulo()) { <span class="spinner"></span> Buscando } @else { Buscar versículos }
+        </button>
+      </div>
+    </section>
 
-      </article>
+    <!-- 2. Recitativos -->
+    <section class="bloco">
+      <header class="bloco-topo">
+        <span class="passo">2</span>
+        <div>
+          <h2>Recitativos</h2>
+          <p>
+            @if (conjunto() === 1) { No 1º conjunto todas as crianças recitam o mesmo versículo. }
+            @else { Um cartão para cada versículo marcado. Você pode corrigir o texto antes de imprimir. }
+          </p>
+        </div>
+      </header>
 
-    </div>
-
-
-    <!-- ======================== -->
-    <!-- QUANDO AINDA NÃO BUSCOU -->
-    <!-- ======================== -->
-
-    <div
-      class="empty"
-      *ngIf="!verses().length"
-    >
-      Os versículos separados aparecerão aqui.
-    </div>
-
-  </section>
-
-
-  <!-- ============== -->
-  <!-- 03 - IMPRESSÃO -->
-  <!-- ============== -->
-
-  <section class="panel output-panel">
-
-    <div class="section-title">
-
-      <span>03</span>
-
-      <div>
-
-        <h2>Impressão</h2>
-
-        <p>
-          Escolha como o verso será reposicionado quando a folha for virada.
-        </p>
-
+      <div class="segmentado" role="radiogroup" aria-label="Conjunto">
+        @for (c of [1, 2, 3, 4]; track c) {
+          <button type="button" role="radio" [attr.aria-checked]="conjunto() === c" [class.ativo]="conjunto() === c"
+            (click)="escolherConjunto($any(c))">{{ c }}º<span class="sufixo"> conjunto</span></button>
+        }
       </div>
 
-    </div>
+      @if (versos().length) {
+        <div class="barra-versos">
+          <strong>{{ livroCarregado() }} {{ capituloCarregado() }}</strong>
+          @if (conjunto() === 1) {
+            <label class="qtd">
+              <span>Quantidade de cartões</span>
+              <div class="stepper pequeno">
+                <button type="button" aria-label="Menos" (click)="mudarQuantidade(-1)">−</button>
+                <input type="number" min="1" max="300" [ngModel]="quantidade()" (ngModelChange)="quantidade.set($event)">
+                <button type="button" aria-label="Mais" (click)="mudarQuantidade(1)">+</button>
+              </div>
+            </label>
+          } @else {
+            <span class="muted">{{ selecionados().length }} de {{ versos().length }} marcados</span>
+            <span class="acoes-mini">
+              <button type="button" class="link" (click)="marcarTodos(true)">Marcar todos</button>
+              <button type="button" class="link" (click)="marcarTodos(false)">Desmarcar</button>
+            </span>
+          }
+        </div>
 
+        <ol class="versos">
+          @for (v of versos(); track v.numero) {
+            @let ativo = conjunto() === 1 ? v.numero === versoUnico() : v.selecionado;
+            <li class="verso" [class.off]="!ativo" (focusin)="focarVerso(v.numero)">
+              <button type="button" class="marca-verso" [class.radio]="conjunto() === 1"
+                [attr.role]="conjunto() === 1 ? 'radio' : 'checkbox'" [attr.aria-checked]="ativo"
+                [attr.aria-label]="'Versículo ' + v.numero" (click)="alternar(v.numero)">
+                <span class="num">{{ v.numero }}</span>
+                <span class="caixa" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </button>
+              <textarea rows="2" [ngModel]="v.texto" (ngModelChange)="editarTexto(v.numero, $event)" [attr.aria-label]="'Texto do versículo ' + v.numero"></textarea>
+              @if (v.texto.length > 380) {
+                <span class="aviso">Texto longo: a letra do verso vai ficar pequena.</span>
+              }
+            </li>
+          }
+        </ol>
+      } @else {
+        <div class="vazio">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5c-.8 0-1.5-.7-1.5-1.5v-13zM13 4h5.5c.8 0 1.5.7 1.5 1.5v13c0 .8-.7 1.5-1.5 1.5H13V4z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          Busque um capítulo para ver os versículos aqui.
+        </div>
+      }
+    </section>
 
-    <div class="print-options">
+    <!-- 3. Dados do cartão -->
+    <section class="bloco">
+      <header class="bloco-topo">
+        <span class="passo">3</span>
+        <div>
+          <h2>Dados do cartão</h2>
+          <p>Aparecem em todos os cartões. O nome da criança fica em branco para escrever à mão.</p>
+        </div>
+      </header>
 
-      <label>
+      <div class="grade">
+        <label class="campo">
+          <span>Recitativo para o dia</span>
+          <input type="date" [ngModel]="data()" (ngModelChange)="data.set($event)">
+        </label>
+        <label class="campo">
+          <span>Auxiliar</span>
+          <input type="text" maxlength="40" placeholder="Nome da auxiliar" [ngModel]="auxiliar()" (ngModelChange)="auxiliar.set($event)">
+        </label>
+        <label class="campo inteiro">
+          <span>Comum <em>opcional</em></span>
+          <input type="text" maxlength="60" placeholder="Ex.: Comum Central – São José do Rio Preto" [ngModel]="comum()" (ngModelChange)="comum.set($event)">
+        </label>
+      </div>
+    </section>
 
+    <!-- 4. Modelo -->
+    <section class="bloco">
+      <header class="bloco-topo">
+        <span class="passo">4</span>
+        <div>
+          <h2>Modelo</h2>
+          <p>Todos têm o mesmo tamanho: 105 × 59,4 mm, 10 por folha.</p>
+        </div>
+      </header>
+
+      <div class="galeria" role="radiogroup" aria-label="Modelo do cartão">
+        @for (item of miniaturas(); track item.modelo.id) {
+          <button type="button" class="modelo" role="radio" [attr.aria-checked]="modeloId() === item.modelo.id"
+            [class.ativo]="modeloId() === item.modelo.id" (click)="modeloId.set(item.modelo.id)">
+            <span class="mini" [innerHTML]="item.svg"></span>
+            <span class="modelo-nome">{{ item.modelo.nome }}</span>
+            <span class="modelo-desc">{{ item.modelo.descricao }}</span>
+          </button>
+        } @empty {
+          @for (m of modelos; track m.id) { <div class="modelo carregando"><span class="mini"></span></div> }
+        }
+      </div>
+    </section>
+  </div>
+
+  <!-- Prévia e impressão -->
+  <aside class="lateral">
+    <div class="painel">
+      <div class="painel-topo">
+        <h2>Prévia</h2>
+        <div class="segmentado pequeno" role="tablist">
+          <button type="button" role="tab" [attr.aria-selected]="lado() === 'frente'" [class.ativo]="lado() === 'frente'" (click)="lado.set('frente')">Frente</button>
+          <button type="button" role="tab" [attr.aria-selected]="lado() === 'verso'" [class.ativo]="lado() === 'verso'" (click)="lado.set('verso')">Verso</button>
+        </div>
+      </div>
+
+      <div class="papel" [innerHTML]="previa()"></div>
+
+      <div class="navegacao">
+        @if (cartoesPrevia().length > 1) {
+          <button type="button" class="seta" aria-label="Cartão anterior" (click)="navegar(-1)">‹</button>
+        }
         <span>
-          Posição dos versos
+          @if (cartoes().length) {
+            {{ cartaoAtual().livro }} {{ cartaoAtual().capitulo }}:{{ cartaoAtual().verso }}
+            @if (cartoesPrevia().length > 1) { · {{ indicePrevia() + 1 }} de {{ cartoesPrevia().length }} }
+          } @else {
+            Exemplo · busque um capítulo
+          }
         </span>
-
-        <select
-          [(ngModel)]="backMode"
-        >
-
-          <option value="mirror-horizontal">
-            Espelhar horizontalmente
-          </option>
-
-          <option value="mirror-vertical">
-            Espelhar verticalmente
-          </option>
-
-          <option value="rotate-180">
-            Girar posições em 180°
-          </option>
-
-          <option value="same">
-            Manter as mesmas posições
-          </option>
-
-        </select>
-
-      </label>
-
-
-      <div class="tip">
-
-        <strong>
-          Dica para impressoras sem frente e verso
-        </strong>
-
-        <p>
-          Imprima primeiro as frentes, recoloque as folhas na bandeja
-          e depois imprima o arquivo de versos. Faça um teste com uma
-          folha antes.
-        </p>
-
+        @if (cartoesPrevia().length > 1) {
+          <button type="button" class="seta" aria-label="Próximo cartão" (click)="navegar(1)">›</button>
+        }
       </div>
 
+      <div class="resumo">
+        <div><strong>{{ cartoes().length }}</strong><span>{{ cartoes().length === 1 ? 'cartão' : 'cartões' }}</span></div>
+        <div><strong>{{ folhas() }}</strong><span>{{ folhas() === 1 ? 'folha A4' : 'folhas A4' }}</span></div>
+        <div><strong>{{ modelo().nome }}</strong><span>modelo</span></div>
+      </div>
+
+      <label class="campo">
+        <span>Ao virar a folha</span>
+        <select [ngModel]="modoVerso()" (ngModelChange)="modoVerso.set($event)">
+          <option value="mirror-horizontal">Pela borda longa (mais comum)</option>
+          <option value="mirror-vertical">Pela borda curta</option>
+          <option value="rotate-180">Girando a folha 180°</option>
+          <option value="same">Sem espelhar</option>
+        </select>
+      </label>
+
+      <button class="btn primario largo" type="button" [disabled]="!!gerando()" (click)="baixar('completo')">
+        @if (gerando() === 'completo') { <span class="spinner"></span> Gerando {{ progresso() }}% } @else { Baixar PDF completo }
+      </button>
+      <div class="dupla">
+        <button class="btn secundario" type="button" [disabled]="!!gerando()" (click)="baixar('frentes')">
+          @if (gerando() === 'frentes') { <span class="spinner"></span> {{ progresso() }}% } @else { Só frentes }
+        </button>
+        <button class="btn secundario" type="button" [disabled]="!!gerando()" (click)="baixar('versos')">
+          @if (gerando() === 'versos') { <span class="spinner"></span> {{ progresso() }}% } @else { Só versos }
+        </button>
+      </div>
+
+      @if (erro()) {
+        <p class="erro" role="alert">{{ erro() }}</p>
+      } @else if (pendencias().length) {
+        <p class="pendente">Falta: {{ pendencias().join(', ') }}.</p>
+      }
     </div>
-
-
-    <!-- ========== -->
-    <!-- BOTÕES PDF -->
-    <!-- ========== -->
-
-    <div class="actions">
-
-      <button
-        class="secondary"
-        type="button"
-        (click)="generateFrontPdf()"
-      >
-        Baixar frentes
-      </button>
-
-      <button
-        class="secondary"
-        type="button"
-        (click)="generateBackPdf()"
-      >
-        Baixar versos
-      </button>
-
-      <button
-        class="primary"
-        type="button"
-        (click)="generateCompletePdf()"
-      >
-        Baixar PDF completo
-      </button>
-
-    </div>
-
-
-    <!-- ==== -->
-    <!-- ERRO -->
-    <!-- ==== -->
-
-    <p
-      class="error"
-      *ngIf="error()"
-    >
-      {{ error() }}
-    </p>
-
-  </section>
-
+  </aside>
 </main>
 
-
-<footer>
-  Folha A4 • 10 cartões por página • cartão de 105 × 59,4 mm
+<footer class="rodape">
+  Folha A4 · 10 cartões de 105 × 59,4 mm · texto bíblico de bibliaccb.com.br
 </footer>

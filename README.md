@@ -1,51 +1,68 @@
-# Gerador de Recitativos — CCB
+# Recitativo — gerador de cartões (CCB)
 
-Aplicação Angular que separa um capítulo bíblico em versículos e gera cartões frente e verso em PDF.
+Gera cartões de recitativo prontos para imprimir: escolha a passagem, marque os versículos, escolha um modelo e baixe o PDF.
 
-## O que já funciona
+**Site:** https://orander.github.io/recitativo-ccb/
 
-- Um cartão para cada versículo.
-- Campo Nome vazio para preenchimento manual.
-- Livro, capítulo, data e auxiliar na frente.
-- Texto do versículo no verso.
-- Seleção e edição dos versículos.
-- Folha A4 com 10 cartões de 90 × 55 mm.
-- PDF apenas das frentes.
-- PDF apenas dos versos.
-- PDF completo.
-- Quatro modos de posicionamento para impressão frente e verso manual.
+## O que ele faz
 
-## Como executar no Windows
+- Busca qualquer capítulo da Bíblia e separa os versículos (texto da bibliaccb.com.br).
+- **1º conjunto:** o mesmo versículo repetido para todas as crianças, na quantidade que você escolher.
+- **2º, 3º e 4º conjuntos:** um cartão para cada versículo marcado.
+- O texto de cada versículo pode ser corrigido antes de imprimir.
+- **7 modelos:** Clássico, Partitura, Jardim, Céu azul, Abelhinhas, Dourado e Ovelhinha. Todos com o mesmo tamanho.
+- Prévia ao vivo da frente e do verso, cartão por cartão.
+- Campo opcional para o nome da comum.
+- Lembra a auxiliar, a comum, o modelo e o modo de impressão para a próxima vez.
 
-Abra o PowerShell dentro da pasta do projeto e rode:
+## Cartão e folha
+
+- Cartão de **105 × 59,4 mm**, 10 por folha A4 (2 colunas × 5 linhas), com linhas tracejadas de corte.
+- **Frente:** Nome (em branco), Livro, Capítulo, Versos, Após (em branco), Recitativo para o dia, Auxiliar.
+- **Verso:** referência e texto do versículo, com o tamanho da letra ajustado automaticamente.
+- O conteúdo fica a pelo menos 5 mm da borda, para não ser cortado pela margem da impressora.
+
+## Imprimindo
+
+| Impressora | Como fazer |
+| --- | --- |
+| Com frente e verso automático | Baixe o **PDF completo** e imprima em frente e verso pela borda longa. As páginas já vêm intercaladas (frentes da folha 1, versos da folha 1, …). |
+| Sem frente e verso | Imprima **Só frentes**, recoloque as folhas na bandeja e imprima **Só versos**. |
+
+Teste primeiro com uma folha. Se o verso não cair atrás da frente certa, troque a opção **Ao virar a folha**.
+
+## Rodando localmente
 
 ```powershell
 npm install
 npm start
 ```
 
-Depois acesse:
+Acesse http://localhost:4200.
 
-```text
-http://localhost:4200
+## Publicação
+
+Cada push na `main` publica no GitHub Pages pelo workflow `.github/workflows/deploy.yml`.
+
+## Estrutura
+
+```
+src/app/app.component.*     interface
+src/app/biblia.ts           acesso à API da Bíblia (com cache na sessão)
+src/app/cartao/modelos.ts   os modelos de cartão (cores, posições, enfeites)
+src/app/cartao/desenhos.ts  ilustrações vetoriais (flores, abelhas, pauta...)
+src/app/cartao/render.ts    monta o SVG da frente e do verso
+src/app/cartao/pdf.ts       monta o PDF A4
+public/fonts/               fontes dos cartões (licença OFL)
+recitativo-ccb-api/         função da Vercel que busca os capítulos
 ```
 
-## Como colar o capítulo
+O mesmo SVG é usado na prévia e no PDF (rasterizado a 300 dpi), então o que aparece na tela é o que sai impresso.
 
-Cada versículo precisa começar em uma linha com o número:
+### Adicionando um modelo
 
-```text
-1 Primeiro versículo...
-2 Segundo versículo...
-3 Terceiro versículo...
-```
+Crie um objeto `Modelo` em `src/app/cartao/modelos.ts` (cores, onde terminam as linhas, enfeites da frente e do verso) e inclua-o em `MODELOS`. Ele aparece sozinho na galeria.
 
-## Impressora sem frente e verso automático
+## Fontes
 
-1. Gere e imprima o arquivo **Frentes**.
-2. Recoloque as folhas impressas na bandeja.
-3. Gere e imprima o arquivo **Versos**.
-4. Teste primeiro com uma única folha.
-5. Caso não alinhe, troque o modo de posição dos versos na tela.
-
-O modo inicial é **Espelhar horizontalmente**, comum quando a folha é virada pela lateral.
+Cormorant Garamond, Montserrat, Dancing Script, Lora e Noto Music, todas do Google Fonts sob a SIL Open Font License.
