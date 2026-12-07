@@ -1,6 +1,7 @@
 import {
   abelha, arcoIris, barco, biblia, borboleta, cantoneira, coracao, estrela, eucalipto, favo, flor, folha,
   gaivota, galho, girassol, losango, moldura, nota, nuvem, ondas, ovelha, pauta, raios, sol, violino,
+  teclado, trompete, espigaTrigo, cachoUva, folhaVideira, gavinha, lavanda, balao, joaninha, lua,
 } from './desenhos';
 
 export type Categoria = 'Simples' | 'Música' | 'Infantil' | 'Delicado';
@@ -463,11 +464,230 @@ const vintage: Modelo = {
   versoArea: { x: 12, y: 8, w: 81, h: 42 },
 };
 
+/* ---------------------------------------------------------------- Teclado */
+
+const tecladoModelo: Modelo = {
+  id: 'teclado',
+  categoria: 'Música',
+  nome: 'Teclado',
+  descricao: 'Teclas de piano na base',
+  amostra: '#1e1e1e',
+  cores: { titulo: '#161616', rotulo: '#363636', valor: '#0f0f0f', linha: '#a0a0a0', bencao: '#262626', referencia: '#161616', texto: '#181818' },
+  esquerda: 7,
+  tituloMax: 76,
+  linhaFim: [98, 98, 98, 98, 98, 68],
+  bencao: { x: 97.5, y: 45.6, ancora: 'end', tamanho: 3.6 },
+  ultimaLinha: 45.6,
+  frente:
+    moldura(3, '#1e1e1e', 0.3, 1) +
+    teclado(3.6, 101.4, 50.6, 5.2) +
+    nota(95.6, 10.2, 4.6, '#1e1e1e', true),
+  verso:
+    moldura(3, '#1e1e1e', 0.3, 1) +
+    teclado(3.6, 101.4, 50.6, 5.2),
+  versoArea: { x: 10, y: 7.5, w: 85, h: 39 },
+};
+
+/* --------------------------------------------------------------- Trompete */
+
+const trompeteModelo: Modelo = {
+  id: 'trompete',
+  categoria: 'Música',
+  nome: 'Trompete',
+  descricao: 'Trompete dourado e notas',
+  amostra: '#d1a22e',
+  cores: { titulo: '#3d2c08', rotulo: '#5a4a2a', valor: '#2a1f06', linha: '#d8c38f', bencao: '#8a6a1c', referencia: '#3d2c08', texto: '#2a2210' },
+  esquerda: 7,
+  tituloMax: 76,
+  linhaFim: [98, 98, 98, 98, 86, 74],
+  bencao: { x: 73, y: 55.2, ancora: 'end', tamanho: 3.6 },
+  frente:
+    moldura(3, '#c9a24a', 0.35, 1.2) +
+    trompete(78.6, 53, 1.55, -18) +
+    nota(90.4, 41.6, 3.2, '#b08a2a', true) +
+    nota(96, 10.2, 4, '#b08a2a'),
+  verso:
+    moldura(3, '#c9a24a', 0.35, 1.2) +
+    trompete(84, 53.6, 0.95, -12) +
+    nota(8, 52.6, 3.2, '#b08a2a', true),
+  versoArea: { x: 10, y: 8, w: 85, h: 39 },
+};
+
+/* ------------------------------------------------------------------ Trigo */
+
+const TRIGO = '#c9a04a';
+function feixeTrigo(x: number, y: number, angulos: number[], tamanhos: number[]): string {
+  return angulos.map((a, i) => espigaTrigo(x, y, tamanhos[i], a, TRIGO)).join('');
+}
+
+const trigo: Modelo = {
+  id: 'trigo',
+  categoria: 'Delicado',
+  nome: 'Trigo',
+  descricao: 'Espigas de trigo douradas',
+  amostra: TRIGO,
+  cores: { titulo: '#4f3a10', rotulo: '#5d5038', valor: '#2e220a', linha: '#dcc795', bencao: '#8f6a1d', referencia: '#4f3a10', texto: '#2b2414' },
+  esquerda: 7,
+  tituloMax: 72,
+  linhaFim: [98, 98, 98, 98, 90, 86],
+  bencao: { x: 86, y: 55.2, ancora: 'end', tamanho: 3.6 },
+  frente:
+    moldura(3, '#dcc795', 0.3, 1.4) +
+    feixeTrigo(4.6, 15.4, [-78, -58, -38], [10, 11, 9]) +
+    feixeTrigo(100.6, 55.8, [-102, -122, -142], [10, 11.5, 9.5]),
+  verso:
+    moldura(3, '#dcc795', 0.3, 1.4) +
+    feixeTrigo(4.6, 15.4, [-75, -50], [9, 9.5]) +
+    feixeTrigo(100.6, 55.8, [-105, -130], [9, 9.5]),
+  versoArea: { x: 12, y: 8, w: 81, h: 42 },
+};
+
+/* ---------------------------------------------------------------- Videira */
+
+const videira: Modelo = {
+  id: 'videira',
+  categoria: 'Delicado',
+  nome: 'Videira',
+  descricao: 'Cachos de uva e folhas de parreira',
+  amostra: '#7b4c8f',
+  cores: { titulo: '#4b2a5a', rotulo: '#5e4d66', valor: '#2b1834', linha: '#cdbcd8', bencao: '#7b4c8f', referencia: '#4b2a5a', texto: '#2a1f30' },
+  esquerda: 7,
+  tituloMax: 70,
+  linhaFim: [94, 98, 98, 98, 90, 86],
+  bencao: { x: 86, y: 55.2, ancora: 'end', tamanho: 3.6 },
+  frente:
+    moldura(3, '#c9b5d6', 0.3, 1.6) +
+    folhaVideira(92.4, 7.4, 1.05, -40) + folhaVideira(100.6, 5.2, 0.9, 35) +
+    gavinha(88.6, 6.6, 1.2) +
+    cachoUva(97.6, 9.2, 0.82) +
+    folhaVideira(91.6, 56.6, 1.1, -70) + folhaVideira(99.8, 50.6, 0.95, 20) +
+    cachoUva(96.6, 51, 0.92) +
+    gavinha(8, 53.4, 1.1) + folhaVideira(5.6, 56, 0.7, 40),
+  verso:
+    moldura(3, '#c9b5d6', 0.3, 1.6) +
+    folhaVideira(92.4, 7.4, 1, -40) + folhaVideira(100.6, 5.2, 0.85, 35) +
+    cachoUva(97.6, 9.2, 0.78) +
+    folhaVideira(6.6, 55.6, 0.85, 50) + gavinha(10, 53.6, 1),
+  versoArea: { x: 10, y: 8, w: 81, h: 42 },
+};
+
+/* ---------------------------------------------------------------- Lavanda */
+
+const lavandaModelo: Modelo = {
+  id: 'lavanda',
+  categoria: 'Delicado',
+  nome: 'Lavanda',
+  descricao: 'Raminhos de lavanda',
+  amostra: '#9b7fd1',
+  cores: { titulo: '#4d3f77', rotulo: '#5d5670', valor: '#2a2340', linha: '#cfc4e6', bencao: '#7a62b8', referencia: '#4d3f77', texto: '#26213a' },
+  esquerda: 7,
+  tituloMax: 72,
+  linhaFim: [98, 98, 98, 98, 90, 86],
+  bencao: { x: 86, y: 55.2, ancora: 'end', tamanho: 3.6 },
+  frente:
+    moldura(3, '#cfc4e6', 0.3, 1.8) +
+    lavanda(5, 15.6, 11, -62) + lavanda(5, 15.6, 9.5, -38) +
+    lavanda(100.6, 56, 13, -104) + lavanda(100.6, 56, 12, -122) + lavanda(100.6, 56, 10.5, -140) +
+    `<path d="M98.2 53.2Q99.6 52.4 100.6 53.6" fill="none" stroke="#b49be0" stroke-width="0.5" stroke-linecap="round"/>`,
+  verso:
+    moldura(3, '#cfc4e6', 0.3, 1.8) +
+    lavanda(5, 15.6, 10, -55) +
+    lavanda(100.6, 56, 11, -110) + lavanda(100.6, 56, 9.5, -132),
+  versoArea: { x: 12, y: 8, w: 81, h: 42 },
+};
+
+/* ------------------------------------------------------------------ Balões */
+
+const baloes: Modelo = {
+  id: 'baloes',
+  categoria: 'Infantil',
+  nome: 'Balões',
+  descricao: 'Balões coloridos e confete',
+  amostra: '#f4a3a0',
+  cores: { titulo: '#3e3a6b', rotulo: '#585670', valor: '#24213f', linha: '#c7c4de', bencao: '#d0567a', referencia: '#3e3a6b', texto: '#24213f' },
+  esquerda: 7,
+  tituloMax: 70,
+  linhaFim: [86, 86, 98, 98, 98, 98],
+  bencao: { x: 97.5, y: 54.4, ancora: 'end', tamanho: 3.6 },
+  frente:
+    moldura(3, '#c7c4de', 0.3, 2) +
+    balao(91.4, 12.4, 2, '#f9d56b') +
+    balao(99.4, 12, 2.1, '#a3c9ec') +
+    balao(95.4, 8.6, 2.6, '#f4a3a0') +
+    [[8, 52, '#f4a3a0'], [11.6, 54.6, '#a3c9ec'], [6.4, 55.4, '#f9d56b'], [14.8, 52.6, '#b5dba4'], [60, 55.2, '#c8b0e8']]
+      .map(([cx, cy, c]) => `<circle cx="${cx}" cy="${cy}" r="0.55" fill="${c}"/>`).join('') +
+    `<rect x="17.4" y="54.6" width="1.4" height="0.6" rx="0.3" fill="#f9c48b" transform="rotate(30 18 55)"/>` +
+    `<rect x="9" y="49.4" width="1.4" height="0.6" rx="0.3" fill="#c8b0e8" transform="rotate(-25 9.6 49.6)"/>`,
+  verso:
+    moldura(3, '#c7c4de', 0.3, 2) +
+    balao(8.6, 9.4, 2, '#f4a3a0') +
+    balao(96.4, 10, 2.2, '#a3c9ec') +
+    [[92, 54, '#f9d56b'], [96, 52.6, '#f4a3a0'], [12, 53.4, '#b5dba4'], [8, 54.6, '#c8b0e8']]
+      .map(([cx, cy, c]) => `<circle cx="${cx}" cy="${cy}" r="0.55" fill="${c}"/>`).join(''),
+  versoArea: { x: 13, y: 8, w: 79, h: 42 },
+};
+
+/* ---------------------------------------------------------------- Joaninha */
+
+const joaninhaModelo: Modelo = {
+  id: 'joaninha',
+  categoria: 'Infantil',
+  nome: 'Joaninha',
+  descricao: 'Joaninhas sobre folhas',
+  amostra: '#e2483d',
+  cores: { titulo: '#3d5a2a', rotulo: '#4d5c44', valor: '#22331a', linha: '#bcd5ad', bencao: '#c23a30', referencia: '#3d5a2a', texto: '#1f2a19' },
+  esquerda: 7,
+  tituloMax: 72,
+  linhaFim: [98, 98, 98, 98, 90, 86],
+  bencao: { x: 86, y: 55.2, ancora: 'end', tamanho: 3.6 },
+  frente:
+    moldura(3, '#a9cf97', 0.3, 2) +
+    folha(3.6, 12.6, 9, -38, '#8fbf6e') +
+    `<path d="M3.6 12.6Q7 9 10.8 7" fill="none" stroke="#6f9f52" stroke-width="0.18"/>` +
+    joaninha(8.6, 8.6, 0.85, 50) +
+    folha(101.6, 56, 10, -140, '#8fbf6e') + folha(101.6, 56, 7, -100, '#a5cf88') +
+    joaninha(96, 49.6, 1, -30) +
+    `<path d="M93.4 47.6C90 45 88.6 47.6 90.4 48.8S93 46 90 43.4" fill="none" stroke="#c9a7a3" stroke-width="0.2" stroke-dasharray="0.5 0.6"/>`,
+  verso:
+    moldura(3, '#a9cf97', 0.3, 2) +
+    folha(101.6, 56, 9, -140, '#8fbf6e') +
+    joaninha(96.4, 50, 0.85, -30) +
+    joaninha(8, 8.4, 0.7, 120),
+  versoArea: { x: 11, y: 8, w: 81, h: 42 },
+};
+
+/* ------------------------------------------------------------- Estrelinhas */
+
+const estrelinhas: Modelo = {
+  id: 'estrelinhas',
+  categoria: 'Infantil',
+  nome: 'Estrelinhas',
+  descricao: 'Lua e estrelas douradas',
+  amostra: '#f2c14e',
+  cores: { titulo: '#2b3a67', rotulo: '#4a5373', valor: '#18213d', linha: '#c0c8de', bencao: '#3e57a0', referencia: '#2b3a67', texto: '#1b2340' },
+  esquerda: 7,
+  tituloMax: 72,
+  linhaFim: [96, 98, 98, 98, 98, 98],
+  bencao: { x: 97.5, y: 54.4, ancora: 'end', tamanho: 3.6 },
+  frente:
+    moldura(3, '#c0c8de', 0.3, 2) +
+    lua(97, 9.2, 3.6, '#f2c14e') +
+    estrela(90.6, 6, 1.1, '#f2c14e') + estrela(100.2, 15.4, 0.9, '#9fb3df') +
+    estrela(8, 8, 1.8, '#f2c14e') + estrela(14, 5.6, 0.9, '#9fb3df') + estrela(5.8, 13.4, 0.8, '#f2c14e') +
+    estrela(7.6, 53.6, 1.1, '#9fb3df') + estrela(13, 55, 0.7, '#f2c14e') + estrela(58, 55, 0.8, '#f2c14e') + estrela(32, 55.3, 0.6, '#9fb3df'),
+  verso:
+    moldura(3, '#c0c8de', 0.3, 2) +
+    lua(97, 9.2, 3.2, '#f2c14e') +
+    estrela(8, 8, 1.6, '#f2c14e') + estrela(13.4, 5.6, 0.8, '#9fb3df') +
+    estrela(8, 52.6, 1, '#9fb3df') + estrela(97, 52.6, 1.3, '#f2c14e') + estrela(91.6, 54.6, 0.7, '#9fb3df'),
+  versoArea: { x: 11, y: 8, w: 83, h: 42 },
+};
+
 export const MODELOS: Modelo[] = [
   classico, vintage, bibliaModelo,
-  partitura, dourado, violinoModelo,
-  ceu, abelhas, campo, arco, mar,
-  floral, girassolModelo, folhagem, coracoes,
+  partitura, dourado, violinoModelo, tecladoModelo, trompeteModelo,
+  ceu, abelhas, campo, arco, mar, baloes, joaninhaModelo, estrelinhas,
+  floral, girassolModelo, folhagem, coracoes, trigo, videira, lavandaModelo,
 ];
 
 export function modeloPorId(id: string): Modelo {

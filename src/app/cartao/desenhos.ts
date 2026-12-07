@@ -262,3 +262,104 @@ export function cantoneira(x: number, y: number, s: number, sx: 1 | -1, sy: 1 | 
     `<path d="M2.6 2.6C3.8 3.8 5.2 3.4 5.1 2.2C5 1.4 4 1.3 3.8 2" stroke-width="0.2"/>` +
     `<circle cx="1.2" cy="1.2" r="0.5" fill="${cor}" stroke="none"/></g>`;
 }
+
+/** Teclado de piano na horizontal. */
+export function teclado(x1: number, x2: number, y: number, altura: number, largura = 2.4): string {
+  const qtd = Math.floor((x2 - x1) / largura);
+  const inicio = x1 + ((x2 - x1) - qtd * largura) / 2;
+  let brancas = '';
+  let pretas = '';
+  for (let i = 0; i < qtd; i++) {
+    const x = inicio + i * largura;
+    brancas += `<rect x="${n(x)}" y="${n(y)}" width="${n(largura)}" height="${n(altura)}" fill="#fff" stroke="#2a2a2a" stroke-width="0.16"/>`;
+    // teclas pretas depois de dó, ré, fá, sol e lá
+    if ([0, 1, 3, 4, 5].includes(i % 7) && i < qtd - 1) {
+      pretas += `<rect x="${n(x + largura * 0.68)}" y="${n(y)}" width="${n(largura * 0.64)}" height="${n(altura * 0.6)}" rx="0.15" fill="#1e1e1e"/>`;
+    }
+  }
+  return brancas + pretas;
+}
+
+export function trompete(x: number, y: number, s: number, giro: number, cor = '#d1a22e', escuro = '#8a6a1c'): string {
+  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${giro}) scale(${s})" stroke-linejoin="round">` +
+    `<path d="M1.6 0.9H8.2Q9.4 0.9 9.4 2.1Q9.4 3.3 8.2 3.3H3.6Q2.4 3.3 2.4 2.1Q2.4 0.9 3.6 0.9" fill="none" stroke="${cor}" stroke-width="0.5"/>` +
+    `<line x1="-0.6" y1="0" x2="10.6" y2="0" stroke="${cor}" stroke-width="0.55"/>` +
+    `<path d="M-1.4 -0.45H-0.4V0.45H-1.4Z" fill="${escuro}"/>` +
+    ['4.4', '5.6', '6.8'].map((vx) => `<rect x="${vx}" y="-1.9" width="0.62" height="2.5" rx="0.15" fill="${cor}" stroke="${escuro}" stroke-width="0.1"/><circle cx="${n(Number(vx) + 0.31)}" cy="-2.15" r="0.42" fill="${escuro}"/>`).join('') +
+    `<path d="M10.4 -0.35L14.2 -2.3Q14.9 0 14.2 2.3L10.4 0.35Z" fill="${cor}" stroke="${escuro}" stroke-width="0.12"/>` +
+    `<ellipse cx="14.25" cy="0" rx="0.35" ry="2.3" fill="${escuro}"/></g>`;
+}
+
+export function espigaTrigo(x: number, y: number, comprimento: number, angulo: number, cor: string): string {
+  let graos = '';
+  const n_ = 7;
+  for (let i = 0; i < n_; i++) {
+    const t = 0.45 + (i / n_) * 0.5;
+    const px = comprimento * t;
+    const tam = 0.95 * (1 - (i / n_) * 0.35);
+    graos += `<ellipse cx="${n(px)}" cy="${n(-0.55)}" rx="${n(tam)}" ry="${n(tam * 0.45)}" fill="${cor}" transform="rotate(-32 ${n(px)} -0.55)"/>`;
+    graos += `<ellipse cx="${n(px)}" cy="${n(0.55)}" rx="${n(tam)}" ry="${n(tam * 0.45)}" fill="${cor}" transform="rotate(32 ${n(px)} 0.55)"/>`;
+  }
+  graos += `<ellipse cx="${n(comprimento * 0.98)}" cy="0" rx="0.8" ry="0.35" fill="${cor}"/>`;
+  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${angulo})">` +
+    `<line x1="0" y1="0" x2="${n(comprimento * 0.95)}" y2="0" stroke="${cor}" stroke-width="0.22" stroke-linecap="round"/>` +
+    graos + `</g>`;
+}
+
+export function cachoUva(x: number, y: number, s: number, cor = '#7b4c8f'): string {
+  const pos = [[-1.5, 0], [0, 0], [1.5, 0], [-0.75, 1.3], [0.75, 1.3], [-1.5, -0.05], [0, 2.6], [-2.2, -1.2], [2.2, -1.2]];
+  const usados = [[-2.2, -1.2], [-0.75, -1.2], [0.75, -1.2], [2.2, -1.2], ...pos.slice(0, 5), [0, 2.6]];
+  let s_ = '';
+  for (const [dx, dy] of usados) {
+    s_ += `<circle cx="${n(dx)}" cy="${n(dy)}" r="0.82" fill="${cor}"/><circle cx="${n(dx - 0.25)}" cy="${n(dy - 0.28)}" r="0.2" fill="#fff" opacity=".45"/>`;
+  }
+  return `<g transform="translate(${n(x)} ${n(y)}) scale(${s})">` +
+    `<path d="M0 -2Q0.2 -3 1 -3.6" fill="none" stroke="#6b4f2a" stroke-width="0.3" stroke-linecap="round"/>` +
+    s_ + `</g>`;
+}
+
+export function folhaVideira(x: number, y: number, s: number, giro: number, cor = '#7fa65a'): string {
+  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${giro}) scale(${s})">` +
+    `<path d="M0 0C-1 -0.6 -2.6 -0.2 -2.8 -1.4C-2.2 -1.6 -2.2 -2.4 -1.4 -2.4C-1.4 -3.2 -0.4 -3.4 0 -4C0.4 -3.4 1.4 -3.2 1.4 -2.4C2.2 -2.4 2.2 -1.6 2.8 -1.4C2.6 -0.2 1 -0.6 0 0Z" fill="${cor}"/>` +
+    `<path d="M0 0V-3.2M0 -1.2L-1.8 -1.8M0 -1.2L1.8 -1.8" stroke="#5c8240" stroke-width="0.12" fill="none"/></g>`;
+}
+
+export function gavinha(x: number, y: number, s: number, cor = '#7fa65a'): string {
+  return `<path d="M0 0C1 -0.6 1.8 0 1.6 0.8C1.4 1.4 0.6 1.3 0.7 0.7C0.8 0.3 1.2 0.4 1.2 0.6" fill="none" stroke="${cor}" stroke-width="${n(0.14 / s)}" stroke-linecap="round" transform="translate(${n(x)} ${n(y)}) scale(${s})"/>`;
+}
+
+export function lavanda(x: number, y: number, comprimento: number, angulo: number): string {
+  let botoes = '';
+  for (let i = 0; i < 9; i++) {
+    const t = 0.55 + (i / 9) * 0.45;
+    const px = comprimento * t;
+    const lado = i % 2 ? 1 : -1;
+    botoes += `<ellipse cx="${n(px)}" cy="${n(lado * 0.38)}" rx="0.5" ry="0.32" fill="${i % 3 ? '#9b7fd1' : '#b49be0'}" transform="rotate(${lado * 30} ${n(px)} ${n(lado * 0.38)})"/>`;
+  }
+  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${angulo})">` +
+    `<line x1="0" y1="0" x2="${n(comprimento)}" y2="0" stroke="#7d9a6a" stroke-width="0.2" stroke-linecap="round"/>` +
+    folha(comprimento * 0.2, 0, 2, -28, '#9ab58a') +
+    botoes + `</g>`;
+}
+
+export function balao(x: number, y: number, r: number, cor: string): string {
+  return `<path d="M${n(x)} ${n(y + r * 1.2)}q${n(r * 0.5)} ${n(r * 0.8)} 0 ${n(r * 1.6)}t0 ${n(r * 1.6)}" fill="none" stroke="#9a9a9a" stroke-width="0.14"/>` +
+    `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(r)}" ry="${n(r * 1.2)}" fill="${cor}"/>` +
+    `<path d="M${n(x - r * 0.18)} ${n(y + r * 1.32)}L${n(x)} ${n(y + r * 1.15)}L${n(x + r * 0.18)} ${n(y + r * 1.32)}Z" fill="${cor}"/>` +
+    `<ellipse cx="${n(x - r * 0.38)}" cy="${n(y - r * 0.45)}" rx="${n(r * 0.18)}" ry="${n(r * 0.32)}" fill="#fff" opacity=".55" transform="rotate(25 ${n(x - r * 0.38)} ${n(y - r * 0.45)})"/>`;
+}
+
+export function joaninha(x: number, y: number, s: number, giro = 0): string {
+  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${giro}) scale(${s})">` +
+    `<path d="M-0.4 -1.9Q-0.9 -2.8 -1.4 -2.9M0.4 -1.9Q0.9 -2.8 1.4 -2.9" fill="none" stroke="#2a2a2a" stroke-width="0.14" stroke-linecap="round"/>` +
+    `<circle cx="0" cy="-1.5" r="0.85" fill="#2a2a2a"/>` +
+    `<circle cx="0" cy="0.2" r="1.75" fill="#e2483d"/>` +
+    `<line x1="0" y1="-1.55" x2="0" y2="1.95" stroke="#2a2a2a" stroke-width="0.14"/>` +
+    [[-0.8, -0.4, 0.34], [0.8, -0.4, 0.34], [-0.9, 0.8, 0.3], [0.9, 0.8, 0.3], [-0.3, 1.4, 0.2], [0.3, 1.4, 0.2]]
+      .map(([dx, dy, r]) => `<circle cx="${dx}" cy="${dy}" r="${r}" fill="#2a2a2a"/>`).join('') +
+    `<circle cx="-0.3" cy="-1.7" r="0.16" fill="#fff"/><circle cx="0.3" cy="-1.7" r="0.16" fill="#fff"/></g>`;
+}
+
+export function lua(x: number, y: number, r: number, cor: string, fundo = '#fff'): string {
+  return `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${cor}"/><circle cx="${n(x + r * 0.45)}" cy="${n(y - r * 0.25)}" r="${n(r * 0.85)}" fill="${fundo}"/>`;
+}
