@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
 import { Livro, buscarCapitulo, buscarLivros } from './biblia';
-import { MODELOS, Modelo, modeloPorId } from './cartao/modelos';
+import { CATEGORIAS, Categoria, MODELOS, Modelo, modeloPorId } from './cartao/modelos';
 import { ModoVerso, POR_FOLHA, TipoPdf, gerarPdf } from './cartao/pdf';
 import { DadosCartao, carregarFontes, envolverSvg, frenteSvg, versoSvg } from './cartao/render';
 
@@ -21,6 +21,8 @@ const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julh
 
 const MAX_CARTOES = 300;
 const PREFS = 'recitativo:prefs';
+const HISTORICO = 'recitativo:historico';
+const MAX_HISTORICO = 8;
 
 const EXEMPLO: DadosCartao = {
   livro: 'Salmos', capitulo: 23, verso: 1,
@@ -39,6 +41,7 @@ export class AppComponent {
   private readonly sanitizer = inject(DomSanitizer);
 
   readonly modelos = MODELOS;
+  readonly categorias = CATEGORIAS;
   readonly porFolha = POR_FOLHA;
 
   // ---- passagem
@@ -61,7 +64,12 @@ export class AppComponent {
   auxiliar = signal('');
   comum = signal('');
 
+  // ---- histórico para sugestões
+  historicoAuxiliar = signal<string[]>([]);
+  historicoComum = signal<string[]>([]);
+
   // ---- modelo e impressão
+  categoria = signal<Categoria | 'Todos'>('Todos');
   modeloId = signal('classico');
   modoVerso = signal<ModoVerso>('mirror-horizontal');
   lado = signal<'frente' | 'verso'>('frente');
@@ -136,7 +144,8 @@ export class AppComponent {
   miniaturas = computed(() => {
     if (!this.fontesProntas()) return [];
     const d = this.cartaoAtual();
-    return MODELOS.map((m) => ({
+    const cat = this.categoria();
+    return MODELOS.filter((m) => cat === 'Todos' || m.categoria === cat || m.id === this.modeloId()).map((m) => ({
       modelo: m,
       svg: this.sanitizer.bypassSecurityTrustHtml(envolverSvg(frenteSvg(m, d), 'aria-hidden="true"')),
     }));
@@ -173,7 +182,28 @@ export class AppComponent {
       if (typeof p.comum === 'string') this.comum.set(p.comum);
       if (typeof p.modelo === 'string') this.modeloId.set(modeloPorId(p.modelo).id);
       if (['mirror-horizontal', 'mirror-vertical', 'rotate-180', 'same'].includes(p.modo)) this.modoVerso.set(p.modo);
+      const h = JSON.parse(localStorage.getItem(HISTORICO) ?? '{}');
+      if (Array.isArray(h.auxiliar)) this.historicoAuxiliar.set(h.auxiliar.filter((x: unknown) => typeof x === 'string'));
+      if (Array.isArray(h.comum)) this.historicoComum.set(h.comum.filter((x: unknown) => typeof x === 'string'));
     } catch { /* preferências inválidas: ignora */ }
+  }
+
+  /** Guarda auxiliar e comum usados para sugerir da próxima vez. */
+  private lembrar(): void {
+    const junta = (lista: string[], valor: string) => {
+      const v = valor.trim();
+      if (!v) return lista;
+      return [v, ...lista.filter((x) => x.toLocaleLowerCase('pt-BR') !== v.toLocaleLowerCase('pt-BR'))].slice(0, MAX_HISTORICO);
+    };
+    this.historicoAuxiliar.set(junta(this.historicoAuxiliar(), this.auxiliar()));
+    this.historicoComum.set(junta(this.historicoComum(), this.comum()));
+    localStorage.setItem(HISTORICO, JSON.stringify({ auxiliar: this.historicoAuxiliar(), comum: this.historicoComum() }));
+  }
+
+  esquecerHistorico(): void {
+    this.historicoAuxiliar.set([]);
+    this.historicoComum.set([]);
+    localStorage.removeItem(HISTORICO);
   }
 
   // ------------------------------------------------------------- passagem
@@ -280,6 +310,7 @@ export class AppComponent {
       const blob = await gerarPdf(this.cartoes(), this.modelo(), tipo, this.modoVerso(),
         (feito, total) => this.progresso.set(Math.round((feito / total) * 100)));
       this.salvar(blob, this.nomeArquivo(tipo));
+      this.lembrar();
     } catch (e) {
       console.error(e);
       this.erro.set('Não foi possível gerar o PDF. Tente novamente.');

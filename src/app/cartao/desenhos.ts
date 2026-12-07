@@ -133,5 +133,132 @@ export function losango(x: number, y: number, r: number, cor: string): string {
 }
 
 export function moldura(inset: number, cor: string, espessura: number, raio = 0, tracejado = ''): string {
-  return `<rect x="${inset}" y="${inset}" width="${n(105 - inset * 2)}" height="${n(59.4 - inset * 2)}" rx="${raio}" fill="none" stroke="${cor}" stroke-width="${espessura}"${tracejado ? ` stroke-dasharray="${tracejado}"` : ''}/>`;
+  return `<rect x="${inset}" y="${inset}" width="${n(105 - inset * 2)}" height="${n(59.4 - inset * 2)}" rx="${raio}" fill="none" stroke="${cor}" stroke-width="${espessura}"${tracejado ? ` stroke-dasharray="${tracejado}" stroke-linecap="round"` : ''}/>`;
+}
+
+export function coracao(x: number, y: number, s: number, cor: string, giro = 0): string {
+  return `<path d="M0 1.2C-2 -0.2 -1.1 -1.9 0 -0.7C1.1 -1.9 2 -0.2 0 1.2Z" fill="${cor}" transform="translate(${n(x)} ${n(y)}) rotate(${giro}) scale(${s})"/>`;
+}
+
+export function girassol(x: number, y: number, r: number): string {
+  let s = '';
+  for (let i = 0; i < 14; i++) {
+    const g = (360 / 14) * i;
+    s += `<ellipse cx="${n(x)}" cy="${n(y - r * 0.62)}" rx="${n(r * 0.2)}" ry="${n(r * 0.42)}" fill="${i % 2 ? '#f2b705' : '#f8c93a'}" transform="rotate(${n(g)} ${n(x)} ${n(y)})"/>`;
+  }
+  s += `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r * 0.4)}" fill="#6b4423"/>`;
+  for (let i = 0; i < 7; i++) {
+    const a = (Math.PI * 2 * i) / 7;
+    s += `<circle cx="${n(x + Math.cos(a) * r * 0.22)}" cy="${n(y + Math.sin(a) * r * 0.22)}" r="${n(r * 0.05)}" fill="#a0703f"/>`;
+  }
+  return s;
+}
+
+export function arcoIris(x: number, y: number, r: number, faixa: number): string {
+  const cores = ['#f4a3a0', '#f9c48b', '#f9e08b', '#b5dba4', '#a3c9ec', '#c8b0e8'];
+  return cores.map((cor, i) => {
+    const raio = r - i * faixa;
+    return `<path d="M${n(x - raio)} ${n(y)}A${n(raio)} ${n(raio)} 0 0 1 ${n(x + raio)} ${n(y)}" fill="none" stroke="${cor}" stroke-width="${n(faixa * 1.02)}"/>`;
+  }).join('');
+}
+
+/** Galho com folhas alternadas ao longo de uma curva quadrática. */
+export function galho(x1: number, y1: number, cx: number, cy: number, x2: number, y2: number, cor: string, folhaCor: string, qtd = 6, tam = 2.6): string {
+  let s = `<path d="M${n(x1)} ${n(y1)}Q${n(cx)} ${n(cy)} ${n(x2)} ${n(y2)}" fill="none" stroke="${cor}" stroke-width="0.25" stroke-linecap="round"/>`;
+  for (let i = 1; i <= qtd; i++) {
+    const t = i / (qtd + 1);
+    const px = (1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx + t ** 2 * x2;
+    const py = (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy + t ** 2 * y2;
+    const dx = 2 * (1 - t) * (cx - x1) + 2 * t * (x2 - cx);
+    const dy = 2 * (1 - t) * (cy - y1) + 2 * t * (y2 - cy);
+    const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+    s += folha(px, py, tam * (1 - t * 0.35), ang + (i % 2 ? -55 : 55), folhaCor);
+  }
+  return s;
+}
+
+/** Ramo de eucalipto: folhas redondas. */
+export function eucalipto(x1: number, y1: number, x2: number, y2: number, cor: string, folhaCor: string, qtd = 5): string {
+  let s = `<line x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}" stroke="${cor}" stroke-width="0.22" stroke-linecap="round"/>`;
+  for (let i = 0; i < qtd; i++) {
+    const t = (i + 0.6) / qtd;
+    const px = x1 + (x2 - x1) * t;
+    const py = y1 + (y2 - y1) * t;
+    const lado = i % 2 ? 1 : -1;
+    const nx = -(y2 - y1), ny = x2 - x1;
+    const len = Math.hypot(nx, ny);
+    const r = 1.25 * (1 - t * 0.35);
+    s += `<circle cx="${n(px + (nx / len) * r * 0.9 * lado)}" cy="${n(py + (ny / len) * r * 0.9 * lado)}" r="${n(r)}" fill="${folhaCor}"/>`;
+  }
+  return s;
+}
+
+export function biblia(x: number, y: number, s: number, cor: string): string {
+  let linhas = '';
+  for (let i = 0; i < 4; i++) {
+    const yy = -1.6 + i * 0.9;
+    linhas += `<path d="M-5 ${n(yy)}Q-3 ${n(yy - 0.5)} -0.9 ${n(yy)}M0.9 ${n(yy)}Q3 ${n(yy - 0.5)} 5 ${n(yy)}" fill="none" stroke="${cor}" stroke-width="0.12" opacity=".55"/>`;
+  }
+  return `<g transform="translate(${n(x)} ${n(y)}) scale(${s})">` +
+    `<path d="M0 -2.6Q-3.2 -3.8 -6.2 -2.8V2.8Q-3.2 1.8 0 3Q3.2 1.8 6.2 2.8V-2.8Q3.2 -3.8 0 -2.6Z" fill="#fff" stroke="${cor}" stroke-width="0.3" stroke-linejoin="round"/>` +
+    `<path d="M-6.2 2.8V3.6Q-3.2 2.6 0 3.8Q3.2 2.6 6.2 3.6V2.8" fill="none" stroke="${cor}" stroke-width="0.3" stroke-linejoin="round"/>` +
+    `<line x1="0" y1="-2.6" x2="0" y2="3.8" stroke="${cor}" stroke-width="0.25"/>` +
+    linhas +
+    `<path d="M1.4 -2.5V0.6L2 0.1L2.6 0.6V-2.3" fill="#c0392b"/></g>`;
+}
+
+export function raios(x: number, y: number, r1: number, r2: number, cor: string, de = 200, ate = 340, qtd = 9): string {
+  let s = '';
+  for (let i = 0; i < qtd; i++) {
+    const a = ((de + ((ate - de) * i) / (qtd - 1)) * Math.PI) / 180;
+    s += `<line x1="${n(x + Math.cos(a) * r1)}" y1="${n(y + Math.sin(a) * r1)}" x2="${n(x + Math.cos(a) * r2)}" y2="${n(y + Math.sin(a) * r2)}" stroke="${cor}" stroke-width="0.22" stroke-linecap="round"/>`;
+  }
+  return s;
+}
+
+export function ondas(x1: number, x2: number, y: number, amp: number, passo: number, cor: string, preenchimento = 'none', base = 0): string {
+  let d = `M${n(x1)} ${n(y)}`;
+  for (let x = x1; x < x2; x += passo) {
+    d += `Q${n(x + passo / 4)} ${n(y - amp)} ${n(x + passo / 2)} ${n(y)}T${n(Math.min(x + passo, x2))} ${n(y)}`;
+  }
+  if (preenchimento !== 'none') d += `V${n(base)}H${n(x1)}Z`;
+  return `<path d="${d}" fill="${preenchimento}" stroke="${cor}" stroke-width="0.3" stroke-linecap="round"/>`;
+}
+
+export function barco(x: number, y: number, s: number): string {
+  return `<g transform="translate(${n(x)} ${n(y)}) scale(${s})">` +
+    `<line x1="0" y1="0" x2="0" y2="-5.2" stroke="#6b4f3a" stroke-width="0.25"/>` +
+    `<path d="M0.3 -5L3.4 -0.6H0.3Z" fill="#fff" stroke="#2c6e91" stroke-width="0.2" stroke-linejoin="round"/>` +
+    `<path d="M-0.3 -4.4L-2.6 -0.6H-0.3Z" fill="#f2a65a" stroke="#c97a2f" stroke-width="0.2" stroke-linejoin="round"/>` +
+    `<path d="M-3.6 0H3.8L2.8 1.4H-2.6Z" fill="#c8553d"/>` +
+    `<path d="M0 -5.2L1.3 -4.8L0 -4.4Z" fill="#2c6e91"/></g>`;
+}
+
+export function gaivota(x: number, y: number, s: number, cor: string): string {
+  return `<path d="M-1.2 0Q-0.6 -0.7 0 0Q0.6 -0.7 1.2 0" fill="none" stroke="${cor}" stroke-width="${n(0.22 / s)}" stroke-linecap="round" transform="translate(${n(x)} ${n(y)}) scale(${s})"/>`;
+}
+
+/** Violino estilizado, desenhado de pé e girado. */
+export function violino(x: number, y: number, s: number, giro: number): string {
+  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${giro}) scale(${s})">` +
+    `<rect x="-0.32" y="-8.4" width="0.64" height="6.2" rx="0.2" fill="#2e1d12"/>` +
+    `<circle cx="0" cy="-8.6" r="0.55" fill="#5a3418"/>` +
+    `<path d="M0 -2.9C-1.3 -2.9 -1.9 -2.3 -1.9 -1.4C-1.9 -0.7 -1.2 -0.4 -1.2 0.2C-1.2 0.8 -2.2 1.1 -2.2 2.2C-2.2 3.5 -1.2 4.1 0 4.1C1.2 4.1 2.2 3.5 2.2 2.2C2.2 1.1 1.2 0.8 1.2 0.2C1.2 -0.4 1.9 -0.7 1.9 -1.4C1.9 -2.3 1.3 -2.9 0 -2.9Z" fill="#b8662b" stroke="#5a3418" stroke-width="0.14"/>` +
+    `<path d="M-0.7 -0.2Q-0.9 0.6 -0.6 1.4M0.7 -0.2Q0.9 0.6 0.6 1.4" fill="none" stroke="#2e1d12" stroke-width="0.12" stroke-linecap="round"/>` +
+    `<rect x="-0.75" y="1.7" width="1.5" height="0.22" fill="#e9d2a6"/>` +
+    `<path d="M-0.45 3.9L0.45 3.9L0.3 2.8L-0.3 2.8Z" fill="#2e1d12"/>` +
+    ['-0.21', '-0.07', '0.07', '0.21'].map((sx) => `<line x1="${sx}" y1="-8" x2="${sx}" y2="3" stroke="#f2e6cf" stroke-width="0.035"/>`).join('') +
+    `<line x1="-2.3" y1="3.6" x2="3" y2="-6.4" stroke="#6b4a2b" stroke-width="0.16" stroke-linecap="round"/>` +
+    `<line x1="-2.1" y1="3.8" x2="3.2" y2="-6.2" stroke="#e8dcc4" stroke-width="0.07"/></g>`;
+}
+
+/** Arabesco de canto. sx/sy = ±1 espelham para cada canto. */
+export function cantoneira(x: number, y: number, s: number, sx: 1 | -1, sy: 1 | -1, cor: string): string {
+  return `<g transform="translate(${n(x)} ${n(y)}) scale(${n(s * sx)} ${n(s * sy)})" fill="none" stroke="${cor}" stroke-linecap="round">` +
+    `<path d="M0 9C0 3.5 3.5 0 9 0" stroke-width="0.32"/>` +
+    `<path d="M1.4 7.4C1.4 3.8 3.8 1.4 7.4 1.4" stroke-width="0.14"/>` +
+    `<path d="M9 0C10.6 0 11.3 1.5 10.4 2.3C9.8 2.8 9 2.3 9.3 1.7" stroke-width="0.26"/>` +
+    `<path d="M0 9C0 10.6 1.5 11.3 2.3 10.4C2.8 9.8 2.3 9 1.7 9.3" stroke-width="0.26"/>` +
+    `<path d="M2.6 2.6C3.8 3.8 5.2 3.4 5.1 2.2C5 1.4 4 1.3 3.8 2" stroke-width="0.2"/>` +
+    `<circle cx="1.2" cy="1.2" r="0.5" fill="${cor}" stroke="none"/></g>`;
 }

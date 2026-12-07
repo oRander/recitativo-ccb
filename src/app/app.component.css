@@ -143,6 +143,12 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .vazio svg { width: 28px; height: 28px; }
 
 /* ------------------------------------------------------------- galeria */
+.filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.chip { border: 1px solid var(--borda-forte); background: #fff; color: var(--suave); border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.chip:hover { color: var(--tinta); border-color: #b5aa9c; }
+.chip.ativo { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.nota-cache { margin: 14px 0 0; font-size: 13px; color: var(--fraco); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.nota-cache .link { font-size: 13px; padding: 0; }
 .galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
 .modelo {
   display: grid; gap: 2px; text-align: left; padding: 10px; cursor: pointer;

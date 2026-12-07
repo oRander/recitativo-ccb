@@ -1,12 +1,16 @@
 import {
-  abelha, borboleta, estrela, favo, flor, folha, losango, moldura,
-  nota, nuvem, ovelha, pauta, sol,
+  abelha, arcoIris, barco, biblia, borboleta, cantoneira, coracao, estrela, eucalipto, favo, flor, folha,
+  gaivota, galho, girassol, losango, moldura, nota, nuvem, ondas, ovelha, pauta, raios, sol, violino,
 } from './desenhos';
+
+export type Categoria = 'Simples' | 'Música' | 'Infantil' | 'Delicado';
+export const CATEGORIAS: Categoria[] = ['Simples', 'Música', 'Infantil', 'Delicado'];
 
 export interface Modelo {
   id: string;
   nome: string;
   descricao: string;
+  categoria: Categoria;
   /** Cor de amostra para a galeria. */
   amostra: string;
   cores: {
@@ -40,6 +44,7 @@ const FIM_PADRAO: Modelo['linhaFim'] = [98, 98, 98, 98, 98, 98];
 
 const classico: Modelo = {
   id: 'classico',
+  categoria: 'Simples',
   nome: 'Clássico',
   descricao: 'Moldura simples, gasta pouca tinta',
   amostra: '#2b2b2b',
@@ -57,6 +62,7 @@ const classico: Modelo = {
 
 const partitura: Modelo = {
   id: 'partitura',
+  categoria: 'Música',
   nome: 'Partitura',
   descricao: 'Pauta e notas musicais, preto e branco',
   amostra: '#444',
@@ -96,6 +102,7 @@ function buqueCanto(x: number, y: number, espelho: 1 | -1): string {
 
 const floral: Modelo = {
   id: 'floral',
+  categoria: 'Delicado',
   nome: 'Jardim',
   descricao: 'Flores rosa e lilás',
   amostra: ROSA,
@@ -128,6 +135,7 @@ const floral: Modelo = {
 
 const ceu: Modelo = {
   id: 'ceu',
+  categoria: 'Infantil',
   nome: 'Céu azul',
   descricao: 'Nuvens e estrelas em tons de azul',
   amostra: '#6fa8dc',
@@ -158,6 +166,7 @@ const ceu: Modelo = {
 
 const abelhas: Modelo = {
   id: 'abelhas',
+  categoria: 'Infantil',
   nome: 'Abelhinhas',
   descricao: 'Favos de mel e abelhas',
   amostra: '#f2c230',
@@ -196,6 +205,7 @@ function cantosDourados(): string {
 
 const dourado: Modelo = {
   id: 'dourado',
+  categoria: 'Música',
   nome: 'Dourado',
   descricao: 'Moldura dupla e notas em dourado',
   amostra: OURO,
@@ -217,6 +227,7 @@ const dourado: Modelo = {
 
 const campo: Modelo = {
   id: 'campo',
+  categoria: 'Infantil',
   nome: 'Ovelhinha',
   descricao: 'Campo verde, sol e ovelha',
   amostra: '#8cc26b',
@@ -239,7 +250,225 @@ const campo: Modelo = {
   versoArea: { x: 10, y: 8, w: 83, h: 42 },
 };
 
-export const MODELOS: Modelo[] = [classico, partitura, floral, ceu, abelhas, dourado, campo];
+/* --------------------------------------------------------------- Violino */
+
+const violinoModelo: Modelo = {
+  id: 'violino',
+  categoria: 'Música',
+  nome: 'Violino',
+  descricao: 'Violino e notas, tons de madeira',
+  amostra: '#b8662b',
+  cores: { titulo: '#4a2412', rotulo: '#5e4334', valor: '#2e1a10', linha: '#d2b59c', bencao: '#8a4a22', referencia: '#4a2412', texto: '#2b1d15' },
+  esquerda: 7,
+  tituloMax: 76,
+  linhaFim: [98, 85, 85, 85, 85, 85],
+  bencao: { x: 84, y: 55, ancora: 'end', tamanho: 3.6 },
+  frente:
+    moldura(3, '#a4704b', 0.35, 1.2) +
+    violino(94.6, 37, 2.15, 22) +
+    nota(87, 25.5, 3.4, '#a4704b') +
+    nota(99.2, 18.6, 2.8, '#a4704b', true),
+  verso:
+    moldura(3, '#a4704b', 0.35, 1.2) +
+    violino(94.6, 45.6, 1.2, 22) +
+    nota(7, 53, 3.2, '#a4704b', true),
+  versoArea: { x: 10, y: 8, w: 81, h: 42 },
+};
+
+/* ------------------------------------------------------------- Arco-íris */
+
+const arco: Modelo = {
+  id: 'arco',
+  categoria: 'Infantil',
+  nome: 'Arco-íris',
+  descricao: 'Arco-íris com nuvens, cores suaves',
+  amostra: '#f9c48b',
+  cores: { titulo: '#3b4a7a', rotulo: '#56607a', valor: '#232b45', linha: '#b8c4de', bencao: '#c0598a', referencia: '#3b4a7a', texto: '#232b45' },
+  esquerda: 7,
+  tituloMax: 72,
+  linhaFim: [98, 98, 98, 98, 98, 82],
+  bencao: { x: 81, y: 55.2, ancora: 'end', tamanho: 3.6 },
+  frente:
+    moldura(3, '#b8c4de', 0.3, 2) +
+    arcoIris(94, 55.2, 8.4, 1) +
+    nuvem(84.6, 54.2, 0.8, '#ffffff', '#b8c4de') +
+    nuvem(98.4, 54.2, 0.8, '#ffffff', '#b8c4de') +
+    coracao(7.5, 7.5, 0.9, '#f4a3a0', -12) +
+    estrela(98, 7, 1, '#f9d56b') +
+    coracao(93.5, 10, 0.6, '#a3c9ec', 15),
+  verso:
+    moldura(3, '#b8c4de', 0.3, 2) +
+    arcoIris(52.5, 56.4, 7, 0.85) +
+    nuvem(43.6, 55.4, 0.75, '#ffffff', '#b8c4de') +
+    nuvem(56.6, 55.4, 0.75, '#ffffff', '#b8c4de') +
+    estrela(8, 7.5, 0.9, '#f9d56b') +
+    coracao(97, 7.5, 0.8, '#f4a3a0', 12),
+  versoArea: { x: 10, y: 8, w: 85, h: 38 },
+};
+
+/* --------------------------------------------------------------- Girassol */
+
+const girassolModelo: Modelo = {
+  id: 'girassol',
+  categoria: 'Delicado',
+  nome: 'Girassol',
+  descricao: 'Girassóis e folhas verdes',
+  amostra: '#f2b705',
+  cores: { titulo: '#5b3d0a', rotulo: '#5f5235', valor: '#33260a', linha: '#d9c27e', bencao: '#8f6207', referencia: '#5b3d0a', texto: '#2f2410' },
+  esquerda: 7,
+  tituloMax: 72,
+  linhaFim: [98, 98, 98, 98, 88, 84],
+  bencao: { x: 84, y: 55.3, ancora: 'end', tamanho: 3.6 },
+  frente:
+    moldura(3, '#d9b54a', 0.3, 1.6) +
+    folha(4.8, 12, 3.4, -60, '#7aa35a') + folha(12, 4.6, 3, 10, '#7aa35a') +
+    girassol(6.6, 6.4, 4) +
+    folha(92.4, 55.8, 3.8, 200, '#7aa35a') + folha(97, 45.2, 3.4, -80, '#7aa35a') +
+    girassol(97.2, 52, 5) +
+    girassol(90, 56.2, 2.8) +
+    girassol(98.5, 7.4, 2.6),
+  verso:
+    moldura(3, '#d9b54a', 0.3, 1.6) +
+    folha(4.8, 12, 3.4, -60, '#7aa35a') + girassol(6.6, 6.4, 3.6) +
+    folha(92.4, 55.8, 3.4, 200, '#7aa35a') + girassol(97.6, 52.6, 3.8),
+  versoArea: { x: 12, y: 8, w: 81, h: 42 },
+};
+
+/* --------------------------------------------------------------- Folhagem */
+
+const SALVIA = '#9db59a';
+const folhagem: Modelo = {
+  id: 'folhagem',
+  categoria: 'Delicado',
+  nome: 'Folhagem',
+  descricao: 'Ramos verdes, estilo botânico',
+  amostra: SALVIA,
+  cores: { titulo: '#34503a', rotulo: '#52624f', valor: '#1f3022', linha: '#bccdb8', bencao: '#4f7a55', referencia: '#34503a', texto: '#1f2b20' },
+  esquerda: 7.5,
+  tituloMax: 74,
+  linhaFim: [97, 98, 98, 98, 89, 83],
+  bencao: { x: 83, y: 55.2, ancora: 'end', tamanho: 3.6 },
+  frente:
+    galho(3.2, 16, 5, 5, 17, 3.4, '#5f8060', SALVIA, 6, 3.4) +
+    eucalipto(4, 4, 12.5, 9.5, '#5f8060', '#adc4a8', 4) +
+    eucalipto(102, 39, 95, 56.4, '#5f8060', '#adc4a8', 5) +
+    galho(102.2, 56.4, 96, 47, 85, 56.8, '#5f8060', SALVIA, 6, 3.2),
+  verso:
+    galho(3.2, 16, 5, 5, 17, 3.4, '#5f8060', SALVIA, 6, 3.2) +
+    galho(101.8, 43.4, 99, 53.6, 88, 56.6, '#5f8060', SALVIA, 6, 3.2),
+  versoArea: { x: 12, y: 8, w: 81, h: 42 },
+};
+
+/* --------------------------------------------------------------- Corações */
+
+const coracoes: Modelo = {
+  id: 'coracoes',
+  categoria: 'Delicado',
+  nome: 'Corações',
+  descricao: 'Coraçõezinhos e borda pontilhada',
+  amostra: '#e86a7a',
+  cores: { titulo: '#8c2f3c', rotulo: '#6e4a50', valor: '#3f1a20', linha: '#eab3bb', bencao: '#c23f55', referencia: '#8c2f3c', texto: '#3a2226' },
+  esquerda: 7,
+  tituloMax: 72,
+  linhaFim: [98, 98, 98, 98, 98, 90],
+  bencao: { x: 97, y: 54.8, ancora: 'end', tamanho: 3.7 },
+  frente:
+    moldura(3, '#e8a0ab', 0.5, 2, '0.01 1.15') +
+    coracao(7.4, 7.6, 1.25, '#e86a7a', -14) +
+    coracao(12, 5.6, 0.7, '#f4a7b3', 10) +
+    coracao(5.8, 12.6, 0.55, '#f4a7b3', -5) +
+    coracao(97.6, 7.6, 1.25, '#e86a7a', 14) +
+    coracao(93, 5.6, 0.7, '#f4a7b3', -10) +
+    coracao(99.2, 12.6, 0.55, '#f4a7b3', 5) +
+    coracao(7.2, 53.4, 0.75, '#f4a7b3', -10),
+  verso:
+    moldura(3, '#e8a0ab', 0.5, 2, '0.01 1.15') +
+    coracao(7.4, 7.6, 1.1, '#e86a7a', -14) +
+    coracao(97.6, 52, 1.1, '#e86a7a', 14) +
+    coracao(93, 54, 0.6, '#f4a7b3', -10),
+  versoArea: { x: 11, y: 8, w: 83, h: 42 },
+};
+
+/* ----------------------------------------------------------------- Bíblia */
+
+const AZUL_NOITE = '#2c3e62';
+const bibliaModelo: Modelo = {
+  id: 'biblia',
+  categoria: 'Simples',
+  nome: 'Bíblia',
+  descricao: 'Bíblia aberta, azul-marinho',
+  amostra: AZUL_NOITE,
+  cores: { titulo: '#22314f', rotulo: '#4a5670', valor: '#141d30', linha: '#b6bfd2', bencao: '#3b5a95', referencia: '#22314f', texto: '#1a2236' },
+  esquerda: 7.5,
+  tituloMax: 78,
+  linhaFim: [97, 97, 97, 97, 84, 80],
+  bencao: { x: 79, y: 54.6, ancora: 'end', tamanho: 3.6 },
+  frente:
+    moldura(3, AZUL_NOITE, 0.4, 1) + moldura(4, AZUL_NOITE, 0.12, 0.6) +
+    raios(91.6, 51.2, 6.6, 9, '#d9b65c') +
+    biblia(91.6, 51.4, 1.15, AZUL_NOITE),
+  verso:
+    moldura(3, AZUL_NOITE, 0.4, 1) + moldura(4, AZUL_NOITE, 0.12, 0.6) +
+    raios(52.5, 53.6, 3.8, 5.6, '#d9b65c', 210, 330, 7) +
+    biblia(52.5, 53.8, 0.62, AZUL_NOITE),
+  versoArea: { x: 10, y: 7.5, w: 85, h: 39.5 },
+};
+
+/* ------------------------------------------------------------------- Mar */
+
+const mar: Modelo = {
+  id: 'mar',
+  categoria: 'Infantil',
+  nome: 'Barquinho',
+  descricao: 'Mar, barquinho e gaivotas',
+  amostra: '#4f9cc7',
+  cores: { titulo: '#1c4f6e', rotulo: '#43606f', valor: '#0f2f42', linha: '#a8cbe0', bencao: '#2a7aa6', referencia: '#1c4f6e', texto: '#152a36' },
+  esquerda: 7,
+  tituloMax: 72,
+  linhaFim: [98, 98, 98, 98, 98, 84],
+  bencao: { x: 83, y: 54.6, ancora: 'end', tamanho: 3.5 },
+  frente:
+    moldura(3, '#8fc0dc', 0.3, 2) +
+    ondas(3.2, 101.8, 55.4, 0.8, 6, '#8fc0dc', '#e4f1f9', 56.2) +
+    barco(93.6, 53.2, 1.2) +
+    gaivota(94.8, 9, 1.6, '#4f7d96') + gaivota(99.2, 6.6, 1.1, '#4f7d96') + gaivota(8.6, 8, 1.3, '#4f7d96'),
+  verso:
+    moldura(3, '#8fc0dc', 0.3, 2) +
+    ondas(3.2, 101.8, 55.4, 0.8, 6, '#8fc0dc', '#e4f1f9', 56.2) +
+    gaivota(94.8, 9, 1.6, '#4f7d96') + gaivota(99.2, 6.6, 1.1, '#4f7d96'),
+  versoArea: { x: 10, y: 8, w: 85, h: 42 },
+};
+
+/* ---------------------------------------------------------------- Vintage */
+
+const vintage: Modelo = {
+  id: 'vintage',
+  categoria: 'Simples',
+  nome: 'Vintage',
+  descricao: 'Arabescos nos cantos, preto e branco',
+  amostra: '#1a1a1a',
+  cores: { titulo: '#141414', rotulo: '#333', valor: '#0d0d0d', linha: '#9a9a9a', bencao: '#222', referencia: '#141414', texto: '#151515' },
+  esquerda: 8,
+  tituloMax: 74,
+  linhaFim: [97, 97, 97, 97, 97, 97],
+  bencao: { x: 52.5, y: 54.6, ancora: 'middle', tamanho: 3.6 },
+  ultimaLinha: 48,
+  divisor: '#1a1a1a',
+  frente:
+    cantoneira(3.6, 3.6, 0.82, 1, 1, '#1a1a1a') + cantoneira(101.4, 3.6, 0.82, -1, 1, '#1a1a1a') +
+    cantoneira(3.6, 55.8, 0.82, 1, -1, '#1a1a1a') + cantoneira(101.4, 55.8, 0.82, -1, -1, '#1a1a1a'),
+  verso:
+    cantoneira(3.6, 3.6, 0.82, 1, 1, '#1a1a1a') + cantoneira(101.4, 3.6, 0.82, -1, 1, '#1a1a1a') +
+    cantoneira(3.6, 55.8, 0.82, 1, -1, '#1a1a1a') + cantoneira(101.4, 55.8, 0.82, -1, -1, '#1a1a1a'),
+  versoArea: { x: 12, y: 8, w: 81, h: 42 },
+};
+
+export const MODELOS: Modelo[] = [
+  classico, vintage, bibliaModelo,
+  partitura, dourado, violinoModelo,
+  ceu, abelhas, campo, arco, mar,
+  floral, girassolModelo, folhagem, coracoes,
+];
 
 export function modeloPorId(id: string): Modelo {
   return MODELOS.find((m) => m.id === id) ?? classico;

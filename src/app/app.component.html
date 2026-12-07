@@ -155,13 +155,21 @@
         </label>
         <label class="campo">
           <span>Auxiliar</span>
-          <input type="text" maxlength="40" placeholder="Nome da auxiliar" [ngModel]="auxiliar()" (ngModelChange)="auxiliar.set($event)">
+          <input type="text" maxlength="40" placeholder="Nome da auxiliar" list="lista-auxiliar" autocomplete="off" [ngModel]="auxiliar()" (ngModelChange)="auxiliar.set($event)">
+          <datalist id="lista-auxiliar">@for (a of historicoAuxiliar(); track a) { <option [value]="a"></option> }</datalist>
         </label>
         <label class="campo inteiro">
           <span>Comum <em>opcional</em></span>
-          <input type="text" maxlength="60" placeholder="Ex.: Comum Central – São José do Rio Preto" [ngModel]="comum()" (ngModelChange)="comum.set($event)">
+          <input type="text" maxlength="60" placeholder="Ex.: Comum Central – São José do Rio Preto" list="lista-comum" autocomplete="off" [ngModel]="comum()" (ngModelChange)="comum.set($event)">
+          <datalist id="lista-comum">@for (c of historicoComum(); track c) { <option [value]="c"></option> }</datalist>
         </label>
       </div>
+      <p class="nota-cache">
+        Auxiliar e comum ficam salvos neste navegador para a próxima vez.
+        @if (historicoAuxiliar().length || historicoComum().length) {
+          <button type="button" class="link" (click)="esquecerHistorico()">Limpar sugestões</button>
+        }
+      </p>
     </section>
 
     <!-- 4. Modelo -->
@@ -170,9 +178,15 @@
         <span class="passo">4</span>
         <div>
           <h2>Modelo</h2>
-          <p>Todos têm o mesmo tamanho: 105 × 59,4 mm, 10 por folha.</p>
+          <p>{{ modelos.length }} modelos, todos com o mesmo tamanho: 105 × 59,4 mm, 10 por folha.</p>
         </div>
       </header>
+
+      <div class="filtros" role="group" aria-label="Filtrar modelos">
+        @for (c of ['Todos'].concat(categorias); track c) {
+          <button type="button" class="chip" [class.ativo]="categoria() === c" [attr.aria-pressed]="categoria() === c" (click)="categoria.set($any(c))">{{ c }}</button>
+        }
+      </div>
 
       <div class="galeria" role="radiogroup" aria-label="Modelo do cartão">
         @for (item of miniaturas(); track item.modelo.id) {
