@@ -30,6 +30,8 @@ export interface Modelo {
   /** Onde termina a linha de cada campo: nome, livro, capítulo, após, data, auxiliar. */
   linhaFim: [number, number, number, number, number, number];
   bencao: { x: number; y: number; ancora: 'start' | 'middle' | 'end'; tamanho: number } | null;
+  /** Título em fonte sem serifa (Montserrat) em vez de Cormorant. */
+  tituloSans?: boolean;
   /** Altura da última linha de campo (mm); padrão 48,6. */
   ultimaLinha?: number;
   /** Linha decorativa sob o título. */
@@ -683,8 +685,62 @@ const estrelinhas: Modelo = {
   versoArea: { x: 11, y: 8, w: 83, h: 42 },
 };
 
+/* ------------------------------------------------------- Simples e neutros */
+
+const CINZA = { titulo: '#1d1d1d', rotulo: '#4a4a4a', valor: '#111', linha: '#a8a8a8', bencao: '#3a3a3a', referencia: '#1d1d1d', texto: '#1a1a1a' };
+
+function neutro(id: string, nome: string, descricao: string, amostra: string, decor: string, extra: Partial<Modelo> = {}): Modelo {
+  return {
+    id, nome, descricao, amostra,
+    categoria: 'Simples',
+    cores: CINZA,
+    esquerda: 7.5,
+    tituloMax: 80,
+    linhaFim: [97.5, 97.5, 97.5, 97.5, 97.5, 97.5],
+    bencao: { x: 97.5, y: 54.3, ancora: 'end', tamanho: 3.5 },
+    frente: decor,
+    verso: decor,
+    versoArea: { x: 10, y: 8, w: 85, h: 42 },
+    ...extra,
+  };
+}
+
+function cantosRetos(cor: string, tam: number, inset: number, esp: number): string {
+  const a = inset, b = 105 - inset, c = 59.4 - inset;
+  const d = `M${a} ${a + tam}V${a}H${a + tam}M${b - tam} ${a}H${b}V${a + tam}M${b} ${c - tam}V${c}H${b - tam}M${a + tam} ${c}H${a}V${c - tam}`;
+  return `<path d="${d}" fill="none" stroke="${cor}" stroke-width="${esp}" stroke-linecap="square"/>`;
+}
+
+const minimalista = neutro('minimalista', 'Minimalista', 'Sem moldura, título moderno', '#bdbdbd',
+  `<line x1="7.5" y1="3.6" x2="97.5" y2="3.6" stroke="#cfcfcf" stroke-width="0.2"/><line x1="7.5" y1="56" x2="40" y2="56" stroke="#cfcfcf" stroke-width="0.2"/>`,
+  { tituloSans: true, tituloMax: 76, cores: { ...CINZA, linha: '#bdbdbd' } });
+
+const molduraFina = neutro('fina', 'Moldura fina', 'Um traço cinza fino', '#8a8a8a',
+  moldura(3.5, '#8a8a8a', 0.2));
+
+const cantos = neutro('cantos', 'Cantos', 'Só os cantos marcados', '#3a3a3a',
+  cantosRetos('#3a3a3a', 6, 3.4, 0.4) + cantosRetos('#9a9a9a', 3.4, 4.6, 0.15));
+
+const faixa = neutro('faixa', 'Faixa cinza', 'Título sobre uma faixa clara', '#e6e3de',
+  `<rect x="3" y="3" width="99" height="10.6" fill="#ece9e4"/>` + moldura(3, '#bdb8b0', 0.25),
+  { tituloSans: true, tituloMax: 78, cores: { ...CINZA, titulo: '#2b2b2b' } });
+
+const linhasDuplas = neutro('duplas', 'Linhas duplas', 'Filetes no alto e na base', '#2a2a2a',
+  `<line x1="3" y1="3" x2="102" y2="3" stroke="#2a2a2a" stroke-width="0.45"/><line x1="3" y1="3.9" x2="102" y2="3.9" stroke="#2a2a2a" stroke-width="0.15"/>` +
+  `<line x1="3" y1="55.5" x2="102" y2="55.5" stroke="#2a2a2a" stroke-width="0.15"/><line x1="3" y1="56.4" x2="102" y2="56.4" stroke="#2a2a2a" stroke-width="0.45"/>`,
+  { bencao: { x: 97.5, y: 53.4, ancora: 'end', tamanho: 3.4 } });
+
+const pontilhado = neutro('pontilhado', 'Pontilhado', 'Borda de pontinhos cinza', '#9a9a9a',
+  moldura(3.2, '#8f8f8f', 0.5, 1.6, '0.01 1.05'),
+  { tituloSans: true, tituloMax: 76 });
+
+const AREIA = '#b9a88d';
+const areia = neutro('areia', 'Areia', 'Tons de bege, moldura dupla', AREIA,
+  moldura(3, AREIA, 0.35, 1) + moldura(3.9, AREIA, 0.12, 0.7),
+  { cores: { titulo: '#4f4232', rotulo: '#6a5d4c', valor: '#2e2519', linha: '#d6cab6', bencao: '#7d6a4e', referencia: '#4f4232', texto: '#2e2820' } });
+
 export const MODELOS: Modelo[] = [
-  classico, vintage, bibliaModelo,
+  classico, minimalista, molduraFina, cantos, faixa, linhasDuplas, pontilhado, areia, vintage, bibliaModelo,
   partitura, dourado, violinoModelo, tecladoModelo, trompeteModelo,
   ceu, abelhas, campo, arco, mar, baloes, joaninhaModelo, estrelinhas,
   floral, girassolModelo, folhagem, coracoes, trigo, videira, lavandaModelo,

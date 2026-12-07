@@ -10,8 +10,8 @@ Gera cartões de recitativo prontos para imprimir: escolha a passagem, marque os
 - **1º conjunto:** o mesmo versículo repetido para todas as crianças, na quantidade que você escolher.
 - **2º, 3º e 4º conjuntos:** um cartão para cada versículo marcado.
 - O texto de cada versículo pode ser corrigido antes de imprimir.
-- **23 modelos**, todos com o mesmo tamanho, com filtro por categoria:
-  - Simples: Clássico, Vintage, Bíblia
+- **30 modelos**, todos com o mesmo tamanho, com filtro por categoria:
+  - Simples: Clássico, Minimalista, Moldura fina, Cantos, Faixa cinza, Linhas duplas, Pontilhado, Areia, Vintage, Bíblia
   - Música: Partitura, Dourado, Violino, Teclado, Trompete
   - Infantil: Céu azul, Abelhinhas, Ovelhinha, Arco-íris, Barquinho, Balões, Joaninha, Estrelinhas
   - Delicado: Jardim, Girassol, Folhagem, Corações, Trigo, Videira, Lavanda

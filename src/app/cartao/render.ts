@@ -168,8 +168,9 @@ export function frenteSvg(m: Modelo, d: DadosCartao): string {
   const partes: string[] = [`<rect width="${CARTAO_L}" height="${CARTAO_A}" fill="#fff"/>`, m.frente];
 
   const tituloY = 10.4;
-  const tamTitulo = caber(TITULO, 'Cormorant Garamond', '700', 4.9, m.tituloMax);
-  partes.push(texto(52.5, tituloY, TITULO, 'Cormorant Garamond', '700', tamTitulo, m.cores.titulo, 'middle'));
+  const [fonteT, pesoT, baseT] = m.tituloSans ? ['Montserrat', '700', 3.5] as const : ['Cormorant Garamond', '700', 4.9] as const;
+  const tamTitulo = caber(TITULO, fonteT, pesoT, baseT, m.tituloMax);
+  partes.push(texto(52.5, tituloY, TITULO, fonteT, pesoT, tamTitulo, m.cores.titulo, 'middle'));
 
   let proxY = tituloY;
   if (m.divisor) {
@@ -218,9 +219,10 @@ export function versoSvg(m: Modelo, d: DadosCartao): string {
   const partes: string[] = [`<rect width="${CARTAO_L}" height="${CARTAO_A}" fill="#fff"/>`, m.verso];
 
   const ref = `${d.livro.toUpperCase()} ${d.capitulo}:${d.verso}`;
-  const tamRef = caber(ref, 'Cormorant Garamond', '700', 4.4, a.w);
+  const [fonteR, baseR] = m.tituloSans ? ['Montserrat', 3.4] as const : ['Cormorant Garamond', 4.4] as const;
+  const tamRef = caber(ref, fonteR, '700', baseR, a.w);
   const refY = a.y + 3.4;
-  partes.push(texto(52.5, refY, ref, 'Cormorant Garamond', '700', tamRef, m.cores.referencia, 'middle'));
+  partes.push(texto(52.5, refY, ref, fonteR, '700', tamRef, m.cores.referencia, 'middle'));
   partes.push(linha(46, 59, refY + 2, m.cores.linha));
 
   const topo = refY + 4;
