@@ -127,7 +127,7 @@ async function buscarCapitulo(livro, capitulo) {
 
 async function buscarLivros() {
   const response = await fetch(
-    'https://bibliaccb.com.br/livro/gen',
+    'https://bibliaccb.com.br/',
     {
       headers: {
         'User-Agent': 'Mozilla/5.0 RecitativoCCB/1.0'
@@ -152,16 +152,16 @@ async function buscarLivros() {
 
   const mapa = new Map();
 
-  $('a[href^="/livro/"]').each(
+  $('a[href*="/livro/"]').each(
     (_, elemento) => {
       const href =
         $(elemento).attr('href') ?? '';
 
       const texto =
-        $(elemento).text().trim();
+        $(elemento).text().replace(/\s+/g, ' ').trim();
 
       const match =
-        href.match(/^\/livro\/([^/?#]+)$/);
+        href.match(/^(?:https:\/\/bibliaccb\.com\.br)?\/livro\/([^/?#]+)\/?$/);
 
       if (!match || !texto) {
         return;
